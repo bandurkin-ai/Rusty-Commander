@@ -1,5 +1,7 @@
 # Rusty-Commander — быстрый двухпанельный файловый менеджер для Windows 11
 
+**Русский** | [English](README.en.md) | [Español](README.es.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
+
 Rust + egui. Один portable `.exe`, без установки. Тёмная и светлая темы, иконки, всё с клавиатуры и мышью.
 
 ## Возможности
