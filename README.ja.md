@@ -137,6 +137,10 @@ cargo build --release -p rusty-commander
 
 100,000ファイルの計測：`cargo test --locked --release --workspace -- --ignored --nocapture --test-threads=1 bench_listing huge_folder`。一時ファイルを作り、全選択あり／なしのフレーム時間を測ります。
 
+Windows CI の通常テストと計測は `--locked --profile ci-test --workspace` を使用します。この最適化プロファイル（`opt-level = 3`）は `debug_assert!` とオーバーフロー検査を維持し、LTO とデバッグシンボルは生成しません。性能・MFT ステップはビルド済みのテスト実行ファイルを再利用し、時間のしきい値は変更しません。ローカルの `cargo test --workspace` は通常の開発プロファイルのままです。
+
+配布用実行ファイルは従来の `release`、LTO、`panic = "abort"` で別途ビルドします。テストは `unwind` が必要なため完全には統合できません。Cargo は依存ソースと `target` を OS、アーキテクチャ、コンパイラーのコミット別にキャッシュします。マニフェスト変更時は同じコンパイラーの近いキャッシュを復元し、変更した依存を再ビルドします。キャッシュ方式やコンパイラー変更後の初回はコールドビルドです。
+
 起動時はフォルダーパスと `--backup`、`--customize`、`--compact`、`--duplicates`、`--workspaces`、`--journal` のいずれかを渡します。比較は2つのパスと `--sync`。
 
 UI テストは egui をウィンドウなしで実行し、クリック、ドラッグ、サイズ計算を検証します。GitHub Actions（[ワークフロー](.github/workflows/build.yml)）が実行ファイルをビルドし [Releases](https://github.com/bandurkin-ai/Rusty-Commander/releases) に公開します。Assets は `.exe` と GitHub の ZIP/TAR.GZ ソースのみ。スクリーンショットは Actions の成果物です。

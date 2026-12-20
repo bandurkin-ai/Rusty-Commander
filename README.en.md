@@ -137,6 +137,10 @@ cargo build --release -p rusty-commander
 
 100,000-file benchmarks: `cargo test --locked --release --workspace -- --ignored --nocapture --test-threads=1 bench_listing huge_folder`. They create temporary files and measure frames with and without full selection.
 
+Windows CI runs ordinary tests and benchmarks with `--locked --profile ci-test --workspace`. This optimized profile (`opt-level = 3`) keeps `debug_assert!` and overflow checks, without LTO or debug symbols. Performance and MFT steps reuse the compiled test binaries; timing thresholds are unchanged. Local `cargo test --workspace` still uses the standard development profile.
+
+The executable is built separately with the existing `release`, LTO and `panic = "abort"`; tests require `unwind`, so these builds cannot be fully combined. Cargo caches dependency sources and `target`, separated by OS, architecture and compiler commit. When manifests change, the nearest cache for that compiler is restored and Cargo rebuilds changed dependencies. The first run after changing the cache scheme or compiler is cold.
+
 Launch with a folder path and `--backup`, `--customize`, `--compact`, `--duplicates`, `--workspaces` or `--journal`. For comparison, use two paths and `--sync`.
 
 UI tests run egui without a window and check clicks, dragging and size calculations. GitHub Actions ([workflow](.github/workflows/build.yml)) builds the executable and publishes [Releases](https://github.com/bandurkin-ai/Rusty-Commander/releases). Assets contain `Rusty-Commander.exe` and GitHub's ZIP/TAR.GZ source archives; screenshots are in the Actions build artifact.

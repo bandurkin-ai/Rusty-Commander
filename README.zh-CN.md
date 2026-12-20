@@ -137,6 +137,10 @@ cargo build --release -p rusty-commander
 
 100,000 文件基准：`cargo test --locked --release --workspace -- --ignored --nocapture --test-threads=1 bench_listing huge_folder`。创建临时文件，分别测量全选与未全选时的帧耗时。
 
+Windows CI 的常规测试和基准均使用 `--locked --profile ci-test --workspace`。此优化配置（`opt-level = 3`）保留 `debug_assert!` 和溢出检查，不使用 LTO 或调试符号。性能与 MFT 步骤复用已编译的测试程序，时间阈值不变。本地 `cargo test --workspace` 仍使用标准开发配置。
+
+发布程序仍单独使用原有 `release`、LTO 和 `panic = "abort"`；测试需要 `unwind`，因此两类构建不能完全合并。Cargo 缓存依赖源码及 `target`，按操作系统、架构和编译器提交区分。清单变化时恢复该编译器最近的缓存，由 Cargo 重建变化的依赖。更换缓存方案或编译器后的首次构建为冷启动。
+
 启动时传入目录及 `--backup`、`--customize`、`--compact`、`--duplicates`、`--workspaces` 或 `--journal`；比较使用两个路径与 `--sync`。
 
 界面测试无窗口运行 egui，检查单击、拖动与大小计算。GitHub Actions（[工作流](.github/workflows/build.yml)）构建程序并发布到 [Releases](https://github.com/bandurkin-ai/Rusty-Commander/releases)。Assets 仅含 `.exe` 和 GitHub 的 ZIP/TAR.GZ 源码包；截图在 Actions 构建产物中。
