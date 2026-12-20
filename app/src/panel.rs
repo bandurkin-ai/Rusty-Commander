@@ -6,13 +6,13 @@ use std::sync::mpsc::{self, Receiver};
 
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{Align2, Color32, CornerRadius, FontId, Key, Modifiers, Rect, RichText, Sense, Stroke, Ui};
-use strela_core::listing::sort_entries;
-use strela_core::{drives, format_size, format_time, list_dir, DirSize, Entry, SizeQueue, SortKey};
+use rusty_commander_core::listing::sort_entries;
+use rusty_commander_core::{drives, format_size, format_time, list_dir, DirSize, Entry, SizeQueue, SortKey};
 
 use std::sync::{Arc, Mutex};
 
-use strela_core::archive::{self, Archive};
-use strela_core::remote::{self, Pool, RemoteItem};
+use rusty_commander_core::archive::{self, Archive};
+use rusty_commander_core::remote::{self, Pool, RemoteItem};
 
 use crate::commands::Cmd;
 use crate::theme;
@@ -354,7 +354,7 @@ impl Panel {
             return;
         }
         // Том недавно не отвечал: не плодим зависшие потоки, отвечаем сразу.
-        if strela_core::guard::is_hung(&strela_core::guard::volume_key(&path)) {
+        if rusty_commander_core::guard::is_hung(&rusty_commander_core::guard::volume_key(&path)) {
             let err = std::io::Error::new(
                 std::io::ErrorKind::TimedOut,
                 "Путь не отвечает. Повторите позже (Ctrl+R)",
@@ -373,7 +373,7 @@ impl Panel {
             if r.as_ref()
                 .is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
             {
-                if let Some(t) = strela_core::listing::link_target_dir(&path) {
+                if let Some(t) = rusty_commander_core::listing::link_target_dir(&path) {
                     if let Ok(v) = list_dir(&t, hidden) {
                         r = Ok(v);
                         redirect = Some(t);
@@ -433,7 +433,7 @@ impl Panel {
             self.error = Some("Чтение архива отменено".into());
             return;
         }
-        strela_core::guard::report_hung(&strela_core::guard::volume_key(&self.path));
+        rusty_commander_core::guard::report_hung(&rusty_commander_core::guard::volume_key(&self.path));
         if !self.loaded_path.as_os_str().is_empty() {
             self.path = self.loaded_path.clone();
         }
@@ -639,7 +639,8 @@ impl Panel {
         let sort = move || {
             let mut order: Vec<_> = (0..entries.len()).collect();
             let first = usize::from(entries.first().is_some_and(|e| e.name == ".."));
-            order[first..].sort_by(|&i, &j| strela_core::listing::compare_entries(&entries[i], &entries[j], key, desc));
+            order[first..]
+                .sort_by(|&i, &j| rusty_commander_core::listing::compare_entries(&entries[i], &entries[j], key, desc));
             drop(entries);
             order
         };
@@ -687,7 +688,7 @@ impl Panel {
             self.view.clone_from(&self.order);
         }
         if !self.filter.trim().is_empty() {
-            let f = strela_core::search::NameFilter::new(&self.filter);
+            let f = rusty_commander_core::search::NameFilter::new(&self.filter);
             self.view
                 .retain(|&i| self.entries[i].name == ".." || f.matches(&self.entries[i].name));
         }
@@ -710,7 +711,7 @@ impl Panel {
             !self.filter.trim().is_empty() && !f.contains(['*', '?']) && f.starts_with(&self.filter) && f.is_ascii();
         self.filter = f;
         if narrower {
-            let matcher = strela_core::search::NameFilter::new(&self.filter);
+            let matcher = rusty_commander_core::search::NameFilter::new(&self.filter);
             self.view
                 .retain(|&i| self.entries[i].name == ".." || matcher.matches(&self.entries[i].name));
             self.cursor = self.cursor.min(self.view.len().saturating_sub(1));
@@ -719,7 +720,7 @@ impl Panel {
         }
         self.filtered_marks_notice = None;
         if !self.marked.is_empty() && !self.filter.trim().is_empty() {
-            let matcher = strela_core::search::NameFilter::new(&self.filter);
+            let matcher = rusty_commander_core::search::NameFilter::new(&self.filter);
             let before = self.marked.len();
             self.marked
                 .retain(|p| p.file_name().is_some_and(|n| matcher.matches(&n.to_string_lossy())));
@@ -2601,7 +2602,7 @@ mod tests {
     /// Архив открывается по Enter как папка: вход, подпапки, «..», выход на диск на сам архив.
     #[test]
     fn archive_behaves_like_a_folder() {
-        use strela_core::archive::{pack_blocking, Level};
+        use rusty_commander_core::archive::{pack_blocking, Level};
         let (_t, ctx, mut panels) = setup();
         let local = panels[0].path.clone();
         let src = local.join("sub");
@@ -2667,7 +2668,7 @@ mod tests {
 
     #[test]
     fn nested_archive_uses_virtual_path_and_releases_scratch() {
-        use strela_core::archive::{pack_blocking, Level};
+        use rusty_commander_core::archive::{pack_blocking, Level};
 
         let (_t, ctx, mut panels) = setup();
         let local = panels[0].path.clone();
@@ -2714,7 +2715,7 @@ mod tests {
     /// Сервер открывается в панели как обычная папка: вход, выход, «..», выход на диск.
     #[test]
     fn remote_folder_behaves_like_a_folder() {
-        use strela_core::remote::testserver::{sftp_server, PASS};
+        use rusty_commander_core::remote::testserver::{sftp_server, PASS};
         let srv = sftp_server();
         std::fs::create_dir_all(srv.root.path().join("docs/deep")).unwrap();
         std::fs::write(srv.root.path().join("docs/a.txt"), b"hello").unwrap();
@@ -2767,7 +2768,7 @@ mod tests {
     /// Диск, избранное и «Домой» из панели с сервером отключают её от сервера сразу, даже во время загрузки.
     #[test]
     fn local_jump_leaves_server_even_while_loading() {
-        use strela_core::remote::testserver::{sftp_server, PASS};
+        use rusty_commander_core::remote::testserver::{sftp_server, PASS};
         let srv = sftp_server();
         let (_t, ctx, mut panels) = setup();
         let local = panels[0].path.clone();
@@ -2791,8 +2792,8 @@ mod tests {
             .local_addr()
             .unwrap()
             .port();
-        let profile = strela_core::remote::Profile {
-            protocol: strela_core::remote::Protocol::Ftp,
+        let profile = rusty_commander_core::remote::Profile {
+            protocol: rusty_commander_core::remote::Protocol::Ftp,
             host: "127.0.0.1".into(),
             port,
             user: "u".into(),
@@ -3011,7 +3012,7 @@ mod tests {
     }
 
     /// Сто тысяч файлов: кадр не должен зависеть от размера папки (рисуются только видимые строки).
-    /// Для замера: `cargo test --release -p strela -- --ignored --nocapture huge_folder`.
+    /// Для замера: `cargo test --release -p rusty-commander -- --ignored --nocapture huge_folder`.
     #[test]
     #[ignore]
     fn huge_folder_frame_time_stays_small() {

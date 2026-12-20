@@ -1,5 +1,5 @@
 //! Отчёт о сбое и автоматический перезапуск. При аварии в главном потоке пишем отчёт в папку
-//! данных и запускаем «Стрелу» снова: вкладки и настройки сохраняются каждые несколько секунд,
+//! данных и запускаем «Rusty-Commander» снова: вкладки и настройки сохраняются каждые несколько секунд,
 //! так что работа продолжится с того же места. Чтобы не крутиться по кругу, перезапуск не чаще
 //! раза в минуту.
 
@@ -9,14 +9,14 @@ use std::time::{Duration, SystemTime};
 const REPORT: &str = "last-crash.txt";
 const STAMP: &str = "restart.stamp";
 
-/// Ставит обработчик аварий. `dir` — папка данных (`%APPDATA%\Strela`).
+/// Ставит обработчик аварий. `dir` — папка данных (`%APPDATA%\Rusty-Commander`).
 pub fn install(dir: PathBuf) {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let thread = std::thread::current();
         let main = thread.name() == Some("main");
         let text = format!(
-            "Стрела {} — сбой\n{}\nпоток: {}\n\n{}\n",
+            "Rusty-Commander {} — сбой\n{}\nпоток: {}\n\n{}\n",
             crate::VERSION,
             info,
             thread.name().unwrap_or("?"),
@@ -53,7 +53,7 @@ pub fn take_report(dir: &std::path::Path) -> Option<PathBuf> {
     if !from.is_file() {
         return None;
     }
-    let stamp = strela_core::journal::now_stamp().replace([':', ' '], "-");
+    let stamp = rusty_commander_core::journal::now_stamp().replace([':', ' '], "-");
     let to = dir.join(format!("crash-{stamp}.txt"));
     std::fs::rename(&from, &to).ok()?;
     // Храним последние десять отчётов.

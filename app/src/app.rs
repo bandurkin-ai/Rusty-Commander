@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use strela_core::{
+use rusty_commander_core::{
     format_size, list_drives, Answer, Conflict, CopyOptions, Drive, JobKind, JobManager, JobSpec, JobState, Pending,
     Question, Search, SortKey, Store, UndoOp, UndoStack,
 };
@@ -31,10 +31,10 @@ use egui_phosphor::regular as ic;
 mod transfer_checks;
 
 /// Репозиторий проекта (ссылка в верхней строке).
-const REPO_URL: &str = "https://github.com/bandurkin-ai/Arrow-File-manager";
-use strela_core::archive;
-use strela_core::remote::{self, Profile};
-use strela_core::robocopy::RoboOptions;
+const REPO_URL: &str = "https://github.com/bandurkin-ai/Rusty-Commander";
+use rusty_commander_core::archive;
+use rusty_commander_core::remote::{self, Profile};
+use rusty_commander_core::robocopy::RoboOptions;
 
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
@@ -62,7 +62,7 @@ struct Saved {
     hotkeys: crate::hotkeys::Hotkeys,
     workspaces: Workspaces,
     /// Последняя маска массового переименования.
-    rename_rule: strela_core::rename::RenameRule,
+    rename_rule: rusty_commander_core::rename::RenameRule,
     /// Сохранённые подключения FTP/FTPS/SFTP (пароли — в хранилище Windows).
     connections: Vec<Profile>,
     next_conn: u64,
@@ -546,7 +546,7 @@ struct Toast {
     at: f64,
 }
 
-pub struct StrelaApp {
+pub struct RustyCommanderApp {
     backup: crate::backup::Scheduler,
     panels: Panels,
     active: usize,
@@ -602,14 +602,14 @@ pub struct StrelaApp {
     /// `--disk-rings`: в анализе места сразу кольца.
     disk_rings: bool,
     /// Последние настройки синхронизации папок (на время работы программы).
-    sync_opts: strela_core::dircmp::CmpOptions,
-    sync_mode: strela_core::dircmp::Mode,
+    sync_opts: rusty_commander_core::dircmp::CmpOptions,
+    sync_mode: rusty_commander_core::dircmp::Mode,
     ops: OpsSettings,
     sync_presets: sync_ui::SyncPresets,
     columns: crate::columns::Columns,
     hotkeys: crate::hotkeys::Hotkeys,
     workspaces: Workspaces,
-    rename_rule: strela_core::rename::RenameRule,
+    rename_rule: rusty_commander_core::rename::RenameRule,
     connections: Vec<Profile>,
     next_conn: u64,
     undo: UndoStack,
@@ -642,7 +642,7 @@ const PROBE: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// Папка ли это. Зависший сетевой путь не вешает окно: он просто «недоступен».
 pub(crate) fn dir_ok(p: &Path) -> bool {
-    strela_core::guard::is_dir(p, PROBE).unwrap_or(false)
+    rusty_commander_core::guard::is_dir(p, PROBE).unwrap_or(false)
 }
 
 fn copy_affects(path: &Path, dest: &Path) -> bool {
@@ -664,20 +664,20 @@ fn copy_affects(path: &Path, dest: &Path) -> bool {
 }
 
 fn path_exists(p: &Path) -> bool {
-    strela_core::guard::exists(p, PROBE).unwrap_or(false)
+    rusty_commander_core::guard::exists(p, PROBE).unwrap_or(false)
 }
 
 fn valid_dir(p: Option<PathBuf>) -> Option<PathBuf> {
     p.filter(|p| dir_ok(p))
 }
 
-impl StrelaApp {
+impl RustyCommanderApp {
     pub fn new(cc: &eframe::CreationContext<'_>, opts: Options) -> Self {
         theme::setup_fonts(&cc.egui_ctx);
         theme::apply(&cc.egui_ctx);
         let mut saved: Saved = cc
             .storage
-            .and_then(|s| eframe::get_value(s, "strela"))
+            .and_then(|s| eframe::get_value(s, "rusty-commander"))
             .unwrap_or_default();
         if saved.hotkeys.validate().is_err() {
             saved.hotkeys = Default::default();
@@ -768,7 +768,7 @@ impl StrelaApp {
         // Незавершённые задания и журнал — в папке данных; скриншоты CI их не трогают.
         let mut jobs = JobManager::new(move || repaint.request_repaint());
         if opts.screenshot.is_none() {
-            if let Some(dir) = strela_core::journal::data_dir() {
+            if let Some(dir) = rusty_commander_core::journal::data_dir() {
                 jobs = jobs.with_store(Store::new(dir));
             }
         }
@@ -897,7 +897,8 @@ impl StrelaApp {
             _ => {}
         }
         if app.screenshot.is_none() {
-            if let Some(report) = strela_core::journal::data_dir().and_then(|d| crate::crash::take_report(&d)) {
+            if let Some(report) = rusty_commander_core::journal::data_dir().and_then(|d| crate::crash::take_report(&d))
+            {
                 let ctx = cc.egui_ctx.clone();
                 app.toast(
                     &ctx,
@@ -1495,7 +1496,7 @@ impl StrelaApp {
             // Три задания: идёт (с лимитом), на паузе и в очереди.
             let mut slow = self.ops.options();
             slow.speed_limit = 4 << 20;
-            let tmp = std::env::temp_dir().join("strela-demo-queue");
+            let tmp = std::env::temp_dir().join("rusty-commander-demo-queue");
             let _ = std::fs::remove_dir_all(&tmp);
             let _ = std::fs::create_dir_all(tmp.join("Архив"));
             let _ = std::fs::create_dir_all(tmp.join("Флешка"));
@@ -1519,9 +1520,9 @@ impl StrelaApp {
         }
         if d.mass_rename {
             self.panels[0].select_all();
-            let rule = strela_core::rename::RenameRule {
+            let rule = rusty_commander_core::rename::RenameRule {
                 mask: "Проект [C] — [N].[E]".into(),
-                case: strela_core::rename::Case::Lower,
+                case: rusty_commander_core::rename::Case::Lower,
                 width: 2,
                 ..Default::default()
             };
@@ -1596,10 +1597,10 @@ impl StrelaApp {
             return;
         }
         let res: Result<String, String> = match e.op {
-            UndoOp::Rename(pairs) => strela_core::undo::undo_rename(&pairs).map(|_| "Имена возвращены".into()),
+            UndoOp::Rename(pairs) => rusty_commander_core::undo::undo_rename(&pairs).map(|_| "Имена возвращены".into()),
             UndoOp::Move(_) | UndoOp::Copy(_) => unreachable!(),
             UndoOp::Trash(paths) => {
-                strela_core::undo::restore_from_trash(&paths).map(|n| format!("Восстановлено из корзины: {n}"))
+                rusty_commander_core::undo::restore_from_trash(&paths).map(|n| format!("Восстановлено из корзины: {n}"))
             }
             UndoOp::Create(path) => trash::delete(&path)
                 .map(|_| "Созданное — в корзину".into())
@@ -1958,7 +1959,7 @@ impl StrelaApp {
                                 .min_size(egui::vec2(32., 32.)),
                         )
                         .on_hover_text(format!(
-                            "Стрела {} · © Mikhail Bandurkin · GitHub\n{REPO_URL}",
+                            "Rusty-Commander {} · © Mikhail Bandurkin · GitHub\n{REPO_URL}",
                             crate::VERSION
                         ));
                     if logo.clicked() {
@@ -1967,7 +1968,11 @@ impl StrelaApp {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.;
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("Стрела").family(theme::semibold()).size(theme::fs(18.)));
+                            ui.label(
+                                RichText::new("Rusty-Commander")
+                                    .family(theme::semibold())
+                                    .size(theme::fs(18.)),
+                            );
                             ui.label(
                                 RichText::new(crate::VERSION)
                                     .size(theme::fs(12.))
@@ -3798,7 +3803,7 @@ impl StrelaApp {
                         }
                         let status = match search {
                             None => "Enter — искать".to_string(),
-                            Some(_) if count >= strela_core::search::MAX_RESULTS => {
+                            Some(_) if count >= rusty_commander_core::search::MAX_RESULTS => {
                                 format!("Показаны первые {count} — уточните запрос")
                             }
                             Some(_) if running => format!("Найдено {count}, ищу дальше…"),
@@ -4163,7 +4168,7 @@ impl StrelaApp {
     }
 
     /// Синхронизация папок: копирование в обе стороны обычной очередью (с заменой), лишнее — в корзину.
-    fn start_sync(&mut self, ctx: &egui::Context, plan: strela_core::dircmp::Plan, l: PathBuf, r: PathBuf) {
+    fn start_sync(&mut self, ctx: &egui::Context, plan: rusty_commander_core::dircmp::Plan, l: PathBuf, r: PathBuf) {
         let mut n = 0;
         for (pairs, dest) in [(plan.to_right, r), (plan.to_left, l)] {
             if pairs.is_empty() {
@@ -4318,7 +4323,7 @@ impl StrelaApp {
                     self.toast(ctx, format!("«{name}» уже существует"), true);
                     return false;
                 }
-                match strela_core::rename::rename_pairs(&[(path.clone(), target.clone())]) {
+                match rusty_commander_core::rename::rename_pairs(&[(path.clone(), target.clone())]) {
                     Ok(undo) => {
                         self.undo.push(format!("Переименование «{name}»"), UndoOp::Rename(undo));
                         self.panels[a].select_name(name);
@@ -4528,7 +4533,7 @@ impl StrelaApp {
             }
             Dialog::MassRename(d) => {
                 d.refresh();
-                match strela_core::rename::apply(&d.planned) {
+                match rusty_commander_core::rename::apply(&d.planned) {
                     Ok(undo) => {
                         let n = undo.len();
                         self.rename_rule = d.rule.clone();
@@ -4564,7 +4569,7 @@ impl StrelaApp {
     }
 }
 
-impl eframe::App for StrelaApp {
+impl eframe::App for RustyCommanderApp {
     /// Вкладки и настройки сохраняются часто: при сбое теряются секунды, а не сеанс.
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(5)
@@ -4584,7 +4589,7 @@ impl eframe::App for StrelaApp {
                 let message = self.backup.status.clone();
                 if let Some(store) = self.jobs.store() {
                     let status = if error { "сбой: " } else { "" };
-                    let time = strela_core::format_time(Some(std::time::SystemTime::now()));
+                    let time = rusty_commander_core::format_time(Some(std::time::SystemTime::now()));
                     if let Err(e) = store.log(&[format!("{time} | Резервное копирование | {status}{message}")])
                     {
                         self.toast(ctx, format!("Ошибка записи журнала: {e}"), true);
@@ -4879,7 +4884,7 @@ impl eframe::App for StrelaApp {
         columns.show_type = look.show_type;
         eframe::set_value(
             storage,
-            "strela",
+            "rusty-commander",
             &Saved {
                 left: Some(self.panels[0].path.clone()),
                 right: Some(self.panels[1].path.clone()),
@@ -4957,7 +4962,7 @@ fn kbd_label(ui: &mut Ui, text: &str) {
 
 /// «SSD → HDD · 1 поток» — чем будет копироваться.
 fn disks_line(sources: &[PathBuf], dest: &Path, opts: &CopyOptions) -> String {
-    use strela_core::sys::{disk_kind, DiskKind};
+    use rusty_commander_core::sys::{disk_kind, DiskKind};
     let src = sources
         .first()
         .and_then(|s| s.parent())

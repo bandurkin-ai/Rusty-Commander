@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 use egui::{Color32, RichText, Ui};
 use egui_phosphor::regular as ic;
+use rusty_commander_core::rename::{self, Case, Item, Planned, RenameRule};
+use rusty_commander_core::{format_size, format_time, Conflict, CopyOptions, DiskKind, IoPriority, Pending, Question};
 use serde::{Deserialize, Serialize};
-use strela_core::rename::{self, Case, Item, Planned, RenameRule};
-use strela_core::{format_size, format_time, Conflict, CopyOptions, DiskKind, IoPriority, Pending, Question};
 
 use crate::theme;
 
@@ -760,8 +760,10 @@ pub fn resume_ui(ui: &mut Ui, list: &[Pending]) -> Option<bool> {
     let mut out = None;
     crate::app::heading_pub(ui, ic::ARROW_CLOCKWISE, "Незавершённые задания", theme::mark());
     ui.label(
-        RichText::new("Прошлый раз «Стрела» закрылась, не закончив. Готовые файлы не будут скопированы повторно.")
-            .color(theme::text_dim()),
+        RichText::new(
+            "Прошлый раз «Rusty-Commander» закрылся, не закончив. Готовые файлы не будут скопированы повторно.",
+        )
+        .color(theme::text_dim()),
     );
     for p in list.iter().take(8) {
         ui.label(theme::icon_job(

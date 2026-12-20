@@ -1,4 +1,4 @@
-name: Arrow File Manager (Strela)
+name: Rusty-Commander
 
 on:
   push:
@@ -47,7 +47,7 @@ jobs:
           $m = Select-String -Path Cargo.toml -Pattern '^version = "(\d+)\.(\d+)\.\d+"' | Select-Object -First 1
           if (-not $m) { Write-Output "::error::нет version в Cargo.toml"; exit 1 }
           $v = "{0}.{1}.${{ github.run_number }}" -f $m.Matches[0].Groups[1].Value, $m.Matches[0].Groups[2].Value
-          "STRELA_VERSION=$v" >> $env:GITHUB_ENV
+          "RUSTY_COMMANDER_VERSION=$v" >> $env:GITHUB_ENV
           Write-Output "Версия $v"
 
       - name: Тесты (ядро и интерфейс)
@@ -70,7 +70,7 @@ jobs:
 
       - name: Анализ места через MFT (сверка с обычным обходом)
         run: |
-          cargo test --release -p strela-core -- --ignored --nocapture mft_matches_walk 2>&1 | Tee-Object mft.log
+          cargo test --release -p rusty-commander-core -- --ignored --nocapture mft_matches_walk 2>&1 | Tee-Object mft.log
           if ($LASTEXITCODE -ne 0) {
             Select-String -Path mft.log -Pattern 'panicked|error|FAILED|assert' | Select-Object -First 20 | ForEach-Object { Write-Output "::error::$($_.Line)" }
             exit 1
@@ -79,7 +79,7 @@ jobs:
 
       - name: Сборка .exe
         run: |
-          cargo build --release -p strela 2>&1 | Tee-Object build.log
+          cargo build --release -p rusty-commander 2>&1 | Tee-Object build.log
           if ($LASTEXITCODE -ne 0) {
             Select-String -Path build.log -Pattern '^error' -Context 0,6 | Select-Object -First 15 | ForEach-Object {
               $t = ($_.ToString() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A')
@@ -87,15 +87,15 @@ jobs:
             }
             exit 1
           }
-          Copy-Item target/release/strela.exe Strela.exe
-          "Strela.exe: {0:N1} МБ" -f ((Get-Item Strela.exe).Length / 1MB)
+          Copy-Item target/release/rusty-commander.exe Rusty-Commander.exe
+          "Rusty-Commander.exe: {0:N1} МБ" -f ((Get-Item Rusty-Commander.exe).Length / 1MB)
 
       - name: Скриншоты
         continue-on-error: true
         run: |
           $d = Join-Path $env:RUNNER_TEMP 'demo'
           $p = Join-Path $d 'Проекты'; $l = Join-Path $d 'Загрузки'
-          New-Item -ItemType Directory -Force -Path (Join-Path $p 'strela'), (Join-Path $p 'Фото 2026'), (Join-Path $l 'Новая папка') | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $p 'rusty-commander'), (Join-Path $p 'Фото 2026'), (Join-Path $l 'Новая папка') | Out-Null
           $rnd = New-Object System.Random 42
           foreach ($f in 'Отчёт за ноябрь.docx','Бюджет 2027.xlsx','Презентация.pptx','README.md','main.rs','photo_001.jpg','photo_002.jpg','photo_010.jpg','видео с отпуска.mp4','архив.zip','setup.exe','notes.txt','data.json','song.flac','manual.pdf','Cargo.toml') {
             $b = New-Object byte[] ($rnd.Next(2000, 3000000)); [IO.File]::WriteAllBytes((Join-Path $p $f), $b)
@@ -105,7 +105,7 @@ jobs:
           foreach ($f in 'installer.msi','book.pdf','wallpaper.png','dataset.csv','film.mkv','backup.7z') {
             $b = New-Object byte[] ($rnd.Next(2000, 3000000)); [IO.File]::WriteAllBytes((Join-Path $l $f), $b)
           }
-          function Shot($extra, $name, $exe = './Strela.exe') {
+          function Shot($extra, $name, $exe = './Rusty-Commander.exe') {
             $a = @($p, $l) + $extra + @('--screenshot', (Join-Path $PWD "$name.png"))
             $proc = Start-Process $exe -ArgumentList ($a | ForEach-Object { "`"$_`"" }) -PassThru
             if (-not $proc.WaitForExit(60000)) {
@@ -132,7 +132,7 @@ jobs:
           Shot @('--appearance', '--scale', '125', '--font', '115', '--density', 'roomy') 'screenshot-appearance'
           Shot @('--connections') 'screenshot-connections'
           Shot @('--copy-dialog', '--select', 'notes.txt') 'screenshot-copy'
-          Shot @('--delete-dialog', '--select', 'strela') 'screenshot-delete'
+          Shot @('--delete-dialog', '--select', 'rusty-commander') 'screenshot-delete'
           # Конфликт: такой же файл уже лежит справа.
           Copy-Item (Join-Path $p 'notes.txt') (Join-Path $l 'notes.txt') -Force
           Shot @('--conflict', '--select', 'notes.txt') 'screenshot-conflict'
@@ -154,7 +154,7 @@ jobs:
           foreach ($t in @('C:\Windows\notepad.exe', (Join-Path $d 'Проекты'))) {
             $out = Join-Path $PWD 'shell-menu.txt'
             Remove-Item $out -ErrorAction SilentlyContinue
-            $proc = Start-Process ./Strela.exe -ArgumentList '--shell-menu-test', "`"$t`"", "`"$out`"" -PassThru
+            $proc = Start-Process ./Rusty-Commander.exe -ArgumentList '--shell-menu-test', "`"$t`"", "`"$out`"" -PassThru
             if (-not $proc.WaitForExit(60000)) { Stop-Process -Id $proc.Id -Force }
             Write-Output "### $t"
             if (Test-Path $out) { Get-Content $out -Encoding UTF8 } else { Write-Output "::warning::меню не получено для $t" }
@@ -162,9 +162,9 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: Strela-${{ env.STRELA_VERSION }}
+          name: Rusty-Commander-${{ env.RUSTY_COMMANDER_VERSION }}
           path: |
-            Strela.exe
+            Rusty-Commander.exe
             screenshot-*.png
 
       - uses: actions/cache/save@v5
@@ -183,17 +183,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $main = $env:GITHUB_REF_NAME -eq 'main'
-          $tag = if ($main) { "v$env:STRELA_VERSION" } else { 'preview' }
+          $tag = if ($main) { "v$env:RUSTY_COMMANDER_VERSION" } else { 'preview' }
           $title = if ($main) {
-            "Стрела $env:STRELA_VERSION"
+            "Rusty-Commander $env:RUSTY_COMMANDER_VERSION"
           } else {
-            "Стрела $env:STRELA_VERSION — тестовая сборка ($env:GITHUB_REF_NAME)"
+            "Rusty-Commander $env:RUSTY_COMMANDER_VERSION — тестовая сборка ($env:GITHUB_REF_NAME)"
           }
           $notes = Join-Path $env:RUNNER_TEMP 'release.md'
           @'
-          Версия **${{ env.STRELA_VERSION }}** · ветка `__BRANCH__` · коммит ${{ github.sha }}
+          Версия **${{ env.RUSTY_COMMANDER_VERSION }}** · ветка `__BRANCH__` · коммит ${{ github.sha }}
 
-          Один файл `Strela.exe`, установка не нужна (Windows 10/11 x64).
+          Один файл `Rusty-Commander.exe`, установка не нужна (Windows 10/11 x64).
 
           | Что | Как |
           |---|---|
@@ -217,11 +217,11 @@ jobs:
           '@.Replace('__BRANCH__', $env:GITHUB_REF_NAME) | Set-Content -Encoding utf8 $notes
           # Скриншоты остаются в артефакте Actions. Архивы исходников добавляет GitHub.
           if ($main) {
-            gh release create $tag Strela.exe --target $env:GITHUB_SHA --title $title --notes-file $notes --latest
+            gh release create $tag Rusty-Commander.exe --target $env:GITHUB_SHA --title $title --notes-file $notes --latest
           } else {
             $oldAssets = gh release view preview --json assets --jq '.assets[].name' 2>$null
             if ($LASTEXITCODE -eq 0) {
-              gh release upload preview Strela.exe --clobber
+              gh release upload preview Rusty-Commander.exe --clobber
               if ($LASTEXITCODE -ne 0) { exit 1 }
               # Тег preview переиспользуется, поэтому старые PNG сохраняются при --clobber.
               foreach ($name in $oldAssets) {
@@ -232,7 +232,7 @@ jobs:
               }
               gh release edit preview --title $title --notes-file $notes --prerelease --latest=false
             } else {
-              gh release create preview Strela.exe --target $env:GITHUB_SHA --title $title --notes-file $notes --prerelease --latest=false
+              gh release create preview Rusty-Commander.exe --target $env:GITHUB_SHA --title $title --notes-file $notes --prerelease --latest=false
             }
           }
           if ($LASTEXITCODE -ne 0) { exit 1 }

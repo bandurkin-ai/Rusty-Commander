@@ -1,5 +1,6 @@
 //! Одно ежедневное расписание на пользователя. Проверяем часы и после выхода из сна.
 use chrono::{Local, NaiveDate, NaiveDateTime, Timelike};
+use rusty_commander_core::backup::{last_recorded_success, snapshot, stale_stages, validate};
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -8,7 +9,6 @@ use std::sync::{
     mpsc, Arc,
 };
 use std::time::{Duration, Instant};
-use strela_core::backup::{last_recorded_success, snapshot, stale_stages, validate};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Schedule {
@@ -117,7 +117,7 @@ pub struct Scheduler {
 }
 
 fn config() -> io::Result<PathBuf> {
-    strela_core::journal::data_dir()
+    rusty_commander_core::journal::data_dir()
         .map(|p| p.join("backup.json"))
         .ok_or_else(|| io::Error::other("Нет папки настроек"))
 }
@@ -291,7 +291,8 @@ impl Scheduler {
                 }
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                     if let Some(day) = self.retry_day {
-                        self.last_success = Some(Path::new(&self.schedule.destination).join(format!("Strela-{day}")));
+                        self.last_success =
+                            Some(Path::new(&self.schedule.destination).join(format!("Rusty-Commander-{day}")));
                     }
                     self.retries = 0;
                     self.retry_at = None;
@@ -459,7 +460,7 @@ mod tests {
             }
             assert_eq!(outcome, if pass == 0 { Some(false) } else { None }, "{}", runner.status);
             assert_eq!(
-                std::fs::read_to_string(dst.join("Strela-2026-12-13/текст")).unwrap(),
+                std::fs::read_to_string(dst.join("Rusty-Commander-2026-12-13/текст")).unwrap(),
                 "v1"
             );
             std::fs::write(src.join("текст"), "v2").unwrap();

@@ -401,7 +401,7 @@ fn fast_delete(path: &Path, sink: &Sink) -> io::Result<()> {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let empty = std::env::temp_dir().join(format!("strela-empty-{}-{stamp}", std::process::id()));
+        let empty = std::env::temp_dir().join(format!("rusty-commander-empty-{}-{stamp}", std::process::id()));
         fs::create_dir(&empty)?;
         let code = exec(sink, "robocopy", &fast_delete_args(&empty, path));
         let _ = fs::remove_dir(&empty);

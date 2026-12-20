@@ -1,6 +1,6 @@
-//! Пункты меню значка Стрелы в панели задач (правая кнопка мыши).
+//! Пункты меню значка Rusty-Commander в панели задач (правая кнопка мыши).
 //!
-//! «Запуск от имени администратора» запускает `Strela.exe --elevate`; такой процесс
+//! «Запуск от имени администратора» запускает `Rusty-Commander.exe --elevate`; такой процесс
 //! сразу перезапускает себя через `runas` (окно UAC) и выходит.
 
 use std::os::windows::ffi::OsStrExt;
@@ -66,7 +66,7 @@ pub fn relaunch_elevated_if_asked() -> bool {
     true
 }
 
-/// Запустить Стрелу от имени администратора (окно UAC) с этими аргументами.
+/// Запустить Rusty-Commander от имени администратора (окно UAC) с этими аргументами.
 /// `false` — отказались в окне UAC или запустить не удалось.
 pub fn run_elevated(args: &[String]) -> bool {
     let Ok(exe) = std::env::current_exe() else {
@@ -110,7 +110,7 @@ unsafe fn build() -> windows::core::Result<()> {
     let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
     let path = wide(&exe);
     let args = wide(ELEVATE_ARG);
-    let desc = wide("Открыть Стрелу с правами администратора");
+    let desc = wide("Открыть Rusty-Commander с правами администратора");
     link.SetPath(PCWSTR(path.as_ptr()))?;
     link.SetArguments(PCWSTR(args.as_ptr()))?;
     link.SetIconLocation(PCWSTR(path.as_ptr()), 0)?;

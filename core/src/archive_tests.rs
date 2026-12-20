@@ -25,7 +25,7 @@ fn roundtrip(ext: &str, level: Level) {
     let leftovers: Vec<_> = fs::read_dir(t.path())
         .unwrap()
         .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with(".strela-"))
+        .filter(|e| e.file_name().to_string_lossy().starts_with(".rusty-commander-"))
         .collect();
     assert!(leftovers.is_empty());
 

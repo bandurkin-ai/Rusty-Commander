@@ -74,9 +74,9 @@ pub(crate) fn local_offset() -> i64 {
     local_offset_secs()
 }
 
-/// Служебные файлы «Стрелы» (временные копии, папки на фоновом удалении) — в списках не показываются.
+/// Служебные файлы «Rusty-Commander» (временные копии, папки на фоновом удалении) — в списках не показываются.
 pub fn is_service_name(name: &str) -> bool {
-    name.starts_with(".strela-")
+    name.starts_with(".rusty-commander-")
 }
 
 /// Свободное имя в каталоге: «файл.txt» → «файл (2).txt».

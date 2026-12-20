@@ -5,7 +5,7 @@ use std::sync::mpsc::{self, Receiver};
 
 use egui::{Color32, RichText, Ui};
 use egui_phosphor::regular as ic;
-use strela_core::remote::{cred, probe_host_key, Pool, Profile, Protocol};
+use rusty_commander_core::remote::{cred, probe_host_key, Pool, Profile, Protocol};
 
 use crate::theme;
 

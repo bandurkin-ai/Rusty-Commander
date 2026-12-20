@@ -5,7 +5,7 @@ const MAX_LIST_BYTES: u64 = 32 * 1024 * 1024;
 
 fn executable() -> io::Result<PathBuf> {
     #[cfg(test)]
-    if let Some(path) = std::env::var_os("STRELA_TEST_7Z") {
+    if let Some(path) = std::env::var_os("RUSTY_COMMANDER_TEST_7Z") {
         return Ok(PathBuf::from(path));
     }
     #[cfg(windows)]

@@ -9,12 +9,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::jobs::JobSpec;
 
-/// Папка данных программы: `%APPDATA%\Strela` (или `~/.config/strela`).
+/// Папка данных программы: `%APPDATA%\Rusty-Commander` (или `~/.config/rusty-commander`).
 pub fn data_dir() -> Option<PathBuf> {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    Some(base.join(if cfg!(windows) { "Strela" } else { "strela" }))
+    Some(base.join(if cfg!(windows) {
+        "Rusty-Commander"
+    } else {
+        "rusty-commander"
+    }))
 }
 
 /// Незавершённое задание на диске.

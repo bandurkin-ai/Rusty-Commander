@@ -129,7 +129,7 @@ fn protected_paths() {
     assert!(!is_protected(Path::new("/home/user/big.iso")));
 }
 
-/// Много файлов: скорость обхода (запуск вручную: `cargo test -p strela-core --release -- --ignored bench_diskmap --nocapture`).
+/// Много файлов: скорость обхода (запуск вручную: `cargo test -p rusty-commander-core --release -- --ignored bench_diskmap --nocapture`).
 #[test]
 #[ignore]
 fn bench_diskmap() {

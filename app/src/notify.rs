@@ -40,7 +40,7 @@ pub fn show(hwnd: isize, title: &str, text: &str, error: bool) -> bool {
             .or_else(|_| LoadIconW(None, IDI_APPLICATION))
             .unwrap_or_default()
     };
-    copy_into(&mut d.szTip, "Стрела");
+    copy_into(&mut d.szTip, "Rusty-Commander");
     copy_into(&mut d.szInfoTitle, title);
     copy_into(&mut d.szInfo, text);
     d.dwInfoFlags = if error { NIIF_ERROR } else { NIIF_INFO | NIIF_LARGE_ICON };

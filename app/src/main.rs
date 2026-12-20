@@ -30,8 +30,8 @@ mod workspaces;
 
 use std::path::{Path, PathBuf};
 
-/// Номер версии: в CI — `1.0.<номер сборки>` (переменная `STRELA_VERSION`), при локальной сборке — из Cargo.toml.
-pub const VERSION: &str = match option_env!("STRELA_VERSION") {
+/// Номер версии: в CI — `1.0.<номер сборки>` (переменная `RUSTY_COMMANDER_VERSION`), при локальной сборке — из Cargo.toml.
+pub const VERSION: &str = match option_env!("RUSTY_COMMANDER_VERSION") {
     Some(v) => v,
     None => env!("CARGO_PKG_VERSION"),
 };
@@ -186,14 +186,14 @@ fn main() -> eframe::Result {
         jumplist::install();
     }
     if opts.screenshot.is_none() {
-        if let Some(dir) = strela_core::journal::data_dir() {
+        if let Some(dir) = rusty_commander_core::journal::data_dir() {
             crash::install(dir);
         }
     }
     let native = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Стрела")
-            .with_app_id("strela")
+            .with_title("Rusty-Commander")
+            .with_app_id("rusty-commander")
             .with_drag_and_drop(true)
             .with_inner_size(if opts.compact { [800.0, 480.0] } else { [1280.0, 800.0] })
             .with_min_inner_size([720.0, 420.0])
@@ -203,8 +203,8 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "Strela",
+        "Rusty-Commander",
         native,
-        Box::new(|cc| Ok(Box::new(app::StrelaApp::new(cc, opts)))),
+        Box::new(|cc| Ok(Box::new(app::RustyCommanderApp::new(cc, opts)))),
     )
 }

@@ -10,7 +10,7 @@ use std::time::SystemTime;
 use egui::text::{CCursor, CCursorRange};
 use egui::{Align2, CornerRadius, Event, FontId, Key, Margin, Modifiers, RichText, Shape, Stroke, TextBuffer, Ui};
 use egui_phosphor::regular as ic;
-use strela_core::textfile::{self, Encoding, Eol, SearchOpts};
+use rusty_commander_core::textfile::{self, Encoding, Eol, SearchOpts};
 
 use crate::highlight::{self, Lang, Overlay};
 use crate::theme;
@@ -2391,7 +2391,7 @@ mod tests {
         assert!(!h.ed.has_unsaved(), "вернулись к сохранённому тексту");
     }
 
-    /// Для замера: `cargo test --release -p strela -- --ignored --nocapture big_file`.
+    /// Для замера: `cargo test --release -p rusty-commander -- --ignored --nocapture big_file`.
     #[test]
     #[ignore]
     fn big_file_frame_time_stays_small() {

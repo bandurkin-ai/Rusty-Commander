@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 
 use egui::{Align2, Color32, CornerRadius, FontId, Key, Margin, Modifiers, RichText, Sense, Stroke, Ui};
 use egui_phosphor::regular as ic;
-use strela_core::cleanup::{self, Category, DupGroup, DupSearch, Found};
-use strela_core::diskmap::{self, Scan, Tree};
-use strela_core::sunburst::{self, Arc};
-use strela_core::treemap::{self, Cell};
-use strela_core::{format_size, format_time};
+use rusty_commander_core::cleanup::{self, Category, DupGroup, DupSearch, Found};
+use rusty_commander_core::diskmap::{self, Scan, Tree};
+use rusty_commander_core::sunburst::{self, Arc};
+use rusty_commander_core::treemap::{self, Cell};
+use rusty_commander_core::{format_size, format_time};
 
 use crate::theme;
 
@@ -114,7 +114,7 @@ impl DiskView {
             rings: false,
             arcs: None,
             gen: 0,
-            elevated: strela_core::sys::is_elevated(),
+            elevated: rusty_commander_core::sys::is_elevated(),
             junk: Vec::new(),
             junk_gen: u64::MAX,
             checked: HashSet::new(),
@@ -134,7 +134,7 @@ impl DiskView {
     fn start(&mut self, ctx: &egui::Context, root: PathBuf) {
         let c = ctx.clone();
         self.root = root.clone();
-        self.space = strela_core::drives::space(&root);
+        self.space = rusty_commander_core::drives::space(&root);
         self.scan = Some(Scan::start(root, move || c.request_repaint()));
     }
 
@@ -636,7 +636,7 @@ impl DiskView {
                             if ui
                                 .add(b)
                                 .on_hover_text(
-                                    "С правами администратора Стрела читает таблицу MFT тома напрямую: \
+                                    "С правами администратора Rusty-Commander читает таблицу MFT тома напрямую: \
                                      весь диск за секунды и без «нет доступа»",
                                 )
                                 .clicked()
@@ -1810,7 +1810,7 @@ impl DiskView {
                 if self.clean_rows.is_empty() {
                     ui.add_space(12.0);
                     let text = if self.clean_sel == Category::Duplicates && self.dups.is_none() {
-                        "Нажмите «Найти» слева: Стрела сравнит файлы от 1 МБ с одинаковым размером."
+                        "Нажмите «Найти» слева: Rusty-Commander сравнит файлы от 1 МБ с одинаковым размером."
                     } else {
                         "Здесь пусто."
                     };
