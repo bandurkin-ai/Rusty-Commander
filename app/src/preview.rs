@@ -9,8 +9,8 @@ use std::sync::{Arc, Weak};
 use std::time::SystemTime;
 
 use egui::{Align2, CornerRadius, FontId, Rect, RichText, Stroke, Ui};
-use strela_core::archive::{self, Archive};
-use strela_core::{dir_size, format_size, format_time, DirSize, Entry};
+use rusty_commander_core::archive::{self, Archive};
+use rusty_commander_core::{dir_size, format_size, format_time, DirSize, Entry};
 
 use crate::theme;
 

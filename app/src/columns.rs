@@ -3,7 +3,7 @@
 use egui::{Color32, Id, Ui};
 use serde::{Deserialize, Serialize};
 
-const CONTEXT_ID: &str = "strela.panel.columns";
+const CONTEXT_ID: &str = "rusty-commander.panel.columns";
 
 /// User settings shared by the file panels.
 #[derive(Clone, Debug, Serialize, Deserialize)]

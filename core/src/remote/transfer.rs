@@ -46,7 +46,7 @@ fn remote_stage(target: &str) -> String {
         .as_nanos();
     join(
         &super::parent(target),
-        &format!(".strela-{}-{nonce}-{n}.part", std::process::id()),
+        &format!(".rusty-commander-{}-{nonce}-{n}.part", std::process::id()),
     )
 }
 
@@ -1203,7 +1203,7 @@ mod safety_tests {
         let a = remote_stage("/target");
         let b = remote_stage("/target");
         assert_ne!(a, b);
-        assert_ne!(a, "/target.strela-part");
+        assert_ne!(a, "/target.rusty-commander-part");
         assert_eq!(super::super::parent(&a), "/");
     }
 }

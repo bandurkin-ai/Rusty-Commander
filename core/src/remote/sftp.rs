@@ -22,7 +22,7 @@ fn runtime() -> &'static Runtime {
     RT.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
-            .thread_name("strela-sftp")
+            .thread_name("rusty-commander-sftp")
             .enable_all()
             .build()
             .expect("tokio runtime")

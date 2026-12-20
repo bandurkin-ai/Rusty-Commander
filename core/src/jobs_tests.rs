@@ -144,11 +144,11 @@ fn copies_many_small_and_one_big_file_identically() {
     }
 }
 
-/// Замер: `STRELA_BENCH=<папка-источник> cargo test --release -p strela-core bench -- --ignored --nocapture`.
+/// Замер: `RUSTY_COMMANDER_BENCH=<папка-источник> cargo test --release -p rusty-commander-core bench -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn bench_copy() {
-    let src = PathBuf::from(std::env::var("STRELA_BENCH").unwrap());
+    let src = PathBuf::from(std::env::var("RUSTY_COMMANDER_BENCH").unwrap());
     let t = tempfile::tempdir_in(src.parent().unwrap()).unwrap();
     let mut m = JobManager::new(|| {});
     let start = Instant::now();
@@ -694,7 +694,7 @@ fn resume_after_crash_finishes_without_duplicates() {
             .set_modified(mt)
             .unwrap();
     }
-    fs::write(b.join("set (2)/.strela-1-1.tmp"), b"partial").unwrap();
+    fs::write(b.join("set (2)/.rusty-commander-1-1.tmp"), b"partial").unwrap();
     let store = Store::new(t.path().join("data"));
     let mut spec = JobSpec::new(
         JobKind::Move,

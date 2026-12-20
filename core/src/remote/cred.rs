@@ -1,4 +1,4 @@
-//! Пароли серверов: в хранилище учётных данных Windows (Credential Manager), не в файлах Стрелы.
+//! Пароли серверов: в хранилище учётных данных Windows (Credential Manager), не в файлах Rusty-Commander.
 //! Не на Windows хранилища нет: пароль спрашивается каждый раз.
 
 use super::Profile;
@@ -10,7 +10,7 @@ fn target(p: &Profile) -> String {
     let endpoint =
         serde_json::to_vec(&(p.protocol.scheme(), p.host.to_lowercase(), p.port, &p.user)).expect("endpoint");
     let digest = Sha256::digest(endpoint);
-    format!("Strela/{}/{digest:x}", p.id)
+    format!("Rusty-Commander/{}/{digest:x}", p.id)
 }
 
 #[cfg(windows)]
@@ -52,7 +52,7 @@ mod imp {
         if unsafe { CredWriteW(&cred, 0) } == FALSE {
             return Err(std::io::Error::last_os_error());
         }
-        delete_target(&format!("Strela/{}", p.id))
+        delete_target(&format!("Rusty-Commander/{}", p.id))
     }
 
     pub fn load(p: &Profile) -> std::io::Result<Option<String>> {
@@ -104,7 +104,7 @@ mod imp {
 
     pub fn delete(p: &Profile) -> std::io::Result<()> {
         delete_target(&target(p))?;
-        delete_target(&format!("Strela/{}", p.id))
+        delete_target(&format!("Rusty-Commander/{}", p.id))
     }
 }
 

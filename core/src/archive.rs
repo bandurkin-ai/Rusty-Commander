@@ -516,7 +516,7 @@ fn write_one(
         });
         return Ok(None);
     };
-    let mut out = tempfile::Builder::new().prefix(".strela-").tempfile_in(dir)?;
+    let mut out = tempfile::Builder::new().prefix(".rusty-commander-").tempfile_in(dir)?;
     let mut buf = vec![0u8; 256 * 1024];
     let mut got = 0u64;
     loop {
@@ -809,7 +809,7 @@ pub fn extract_to_temp(arc: &Archive, inner: &str) -> io::Result<PathBuf> {
 }
 fn private_temp() -> tempfile::Builder<'static, 'static> {
     let mut builder = tempfile::Builder::new();
-    builder.prefix(".strela-");
+    builder.prefix(".rusty-commander-");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

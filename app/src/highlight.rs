@@ -1138,7 +1138,7 @@ mod tests {
 
     #[test]
     fn key_value_formats() {
-        let t = kinds(Lang::Yaml, "  name: Strela # c");
+        let t = kinds(Lang::Yaml, "  name: Rusty-Commander # c");
         assert_eq!(t[0], ("  ", Plain));
         assert!(t.contains(&("name", Key)));
         assert_eq!(t.last().unwrap(), &("# c", Comment));

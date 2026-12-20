@@ -6,7 +6,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 
 use egui::Context;
-use strela_core::CopyOptions;
+use rusty_commander_core::CopyOptions;
 
 use super::disks_line;
 
@@ -110,11 +110,14 @@ fn worker(
         let (conflicts, disks) = if destination_is_dir {
             // Медленное перечисление конфликтов не должно блокировать доступ к самому тому.
             // При тайм-ауте оставляем подсказку неопределённой. Ядро проверит имена при записи.
-            let key = format!("transfer-hints:{}", strela_core::guard::volume_key(&destination));
+            let key = format!(
+                "transfer-hints:{}",
+                rusty_commander_core::guard::volume_key(&destination)
+            );
             let batch_sources = Arc::clone(&sources);
             let generation = request.generation;
             let active = Arc::clone(&latest);
-            strela_core::guard::run(&key, super::PROBE, move || {
+            rusty_commander_core::guard::run(&key, super::PROBE, move || {
                 let count = conflict_count(&batch_sources, &destination, &active, generation);
                 let disks = if active.load(Ordering::Acquire) == generation {
                     disks_line(&batch_sources, &destination, &request.options)

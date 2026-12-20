@@ -2,7 +2,7 @@
 //!
 //! Оболочка — PowerShell 7 (`pwsh.exe`), если его нет — Windows PowerShell 5.
 //! Работает через псевдоконсоль (ConPTY на Windows, pty на Linux), экран
-//! разбирает `vt100`. Дочерний процесс наследует права Стрелы: если она запущена
+//! разбирает `vt100`. Дочерний процесс наследует права Rusty-Commander: если она запущена
 //! от имени администратора, терминал тоже администраторский.
 
 use std::io::{Read, Write};
@@ -216,7 +216,7 @@ impl Terminal {
         {
             let (parser, writer, exited) = (parser.clone(), writer.clone(), exited.clone());
             std::thread::Builder::new()
-                .name("strela-terminal".into())
+                .name("rusty-commander-terminal".into())
                 .spawn(move || {
                     let mut scanner = ReplyScanner::default();
                     let mut buf = vec![0u8; 16 * 1024];
@@ -246,7 +246,7 @@ impl Terminal {
             exited,
             shell,
             cwd: cwd.to_path_buf(),
-            elevated: strela_core::sys::is_elevated(),
+            elevated: rusty_commander_core::sys::is_elevated(),
             size: (rows, cols),
             scroll: 0,
             wheel: 0.0,
@@ -305,7 +305,7 @@ impl Terminal {
     }
 
     /// Обрабатывает ввод с клавиатуры, пока терминал в фокусе. Забирает события
-    /// из ввода egui, чтобы горячие клавиши Стрелы их не видели. Ctrl+` оставляет.
+    /// из ввода egui, чтобы горячие клавиши Rusty-Commander их не видели. Ctrl+` оставляет.
     pub fn handle_input(&mut self, ctx: &egui::Context) {
         let events = ctx.input_mut(|i| {
             let mut taken = Vec::new();
@@ -922,7 +922,7 @@ mod tests {
     #[test]
     fn shell_runs_command_in_folder() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("strela-marker.txt"), "x").unwrap();
+        std::fs::write(dir.path().join("rusty-commander-marker.txt"), "x").unwrap();
         let mut t = Terminal::spawn(dir.path(), || {}).expect("spawn shell");
         let cmd: &[u8] = if cfg!(windows) { b"dir\r" } else { b"ls\r" };
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(40);
@@ -933,7 +933,7 @@ mod tests {
                 t.write(cmd);
                 sent = true;
             }
-            if sent && text.contains("strela-marker.txt") {
+            if sent && text.contains("rusty-commander-marker.txt") {
                 break;
             }
             assert!(

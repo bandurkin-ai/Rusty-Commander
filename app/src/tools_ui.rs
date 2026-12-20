@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use egui::{Color32, CornerRadius, RichText, Stroke, Ui};
 use egui_phosphor::regular as ic;
-use strela_core::tools::{self, Action, Attrs, Compress, Danger, Filter, HashAlgo, LinkKind, Sink};
+use rusty_commander_core::tools::{self, Action, Attrs, Compress, Danger, Filter, HashAlgo, LinkKind, Sink};
 
 use crate::theme;
 
@@ -862,7 +862,7 @@ impl ToolsDialog {
         if let Some(a) = &action {
             if a.needs_admin() {
                 ui.label(
-                    RichText::new("Нужны права администратора: запустите Стрелу от его имени.".to_string())
+                    RichText::new("Нужны права администратора: запустите Rusty-Commander от его имени.".to_string())
                         .size(theme::fs(12.0))
                         .color(theme::text_dim()),
                 );

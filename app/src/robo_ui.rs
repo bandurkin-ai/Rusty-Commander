@@ -5,8 +5,8 @@ use std::path::PathBuf;
 
 use egui::{Color32, CornerRadius, RichText, Stroke, Ui};
 use egui_phosphor::regular as ic;
-use strela_core::robocopy::{self, Group, Kind, RoboOptions, Scope, Switch, PRESETS, SWITCHES};
-use strela_core::Job;
+use rusty_commander_core::robocopy::{self, Group, Kind, RoboOptions, Scope, Switch, PRESETS, SWITCHES};
+use rusty_commander_core::Job;
 
 use crate::theme;
 

@@ -299,7 +299,7 @@ mod bench {
     use super::*;
     use std::time::Instant;
 
-    /// `cargo test --release -p strela-core -- --ignored --nocapture bench_listing`
+    /// `cargo test --release -p rusty-commander-core -- --ignored --nocapture bench_listing`
     #[test]
     #[ignore]
     fn bench_listing() {

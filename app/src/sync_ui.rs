@@ -7,9 +7,9 @@ use std::sync::Arc;
 
 use egui::{Color32, CornerRadius, FontId, RichText, Sense, Stroke, Ui};
 use egui_phosphor::regular as ic;
+use rusty_commander_core::dircmp::{self, CmpOptions, Comparison, Item, Mode, Plan, State, SyncAction};
+use rusty_commander_core::{format_size, format_time};
 use serde::{Deserialize, Serialize};
-use strela_core::dircmp::{self, CmpOptions, Comparison, Item, Mode, Plan, State, SyncAction};
-use strela_core::{format_size, format_time};
 
 use crate::theme;
 

@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 static NEXT_STAGE: AtomicU64 = AtomicU64::new(1);
 const BUFFER_SIZE: usize = 256 * 1024;
-const MANIFEST: &str = ".strela-manifest.json";
+const MANIFEST: &str = ".rusty-commander-manifest.json";
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 struct Entry {
@@ -96,7 +96,7 @@ pub fn stale_stages(destination: &Path) -> io::Result<Vec<PathBuf>> {
         let entry = entry?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with(".Strela-") && name.contains(".tmp-") {
+        if name.starts_with(".Rusty-Commander-") && name.contains(".tmp-") {
             let meta = fs::symlink_metadata(entry.path())?;
             if meta.is_dir() && !is_link_or_reparse(&meta) {
                 stages.push(entry.path());
@@ -116,7 +116,7 @@ fn history_candidates(destination: &Path, cancel: &AtomicBool) -> io::Result<Vec
         check_cancel(cancel)?;
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        if let Some(day) = name.strip_prefix("Strela-") {
+        if let Some(day) = name.strip_prefix("Rusty-Commander-") {
             if validate_day(day).is_ok() {
                 candidates.push((day.to_owned(), entry.path()));
             }
@@ -281,7 +281,7 @@ pub fn validate(source: &Path, destination: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Create a verified snapshot at `destination/Strela-YYYY-MM-DD`.
+/// Create a verified snapshot at `destination/Rusty-Commander-YYYY-MM-DD`.
 ///
 /// The source tree is copied into a unique sibling staging directory. A shared
 /// exclusive lock prevents simultaneous runs from racing; the staged
@@ -307,7 +307,7 @@ fn snapshot_inner(source: &Path, destination: &Path, day: &str, cancel: &AtomicB
 
     let source = fs::canonicalize(source)?;
     let destination = fs::canonicalize(destination)?;
-    let name = format!("Strela-{day}");
+    let name = format!("Rusty-Commander-{day}");
     let final_path = destination.join(&name);
 
     if fs::symlink_metadata(&final_path).is_ok() {
@@ -315,7 +315,7 @@ fn snapshot_inner(source: &Path, destination: &Path, day: &str, cancel: &AtomicB
         return Err(already_exists(&final_path));
     }
 
-    let lock_path = destination.join(".strela-backup.lock");
+    let lock_path = destination.join(".rusty-commander-backup.lock");
     if let Ok(meta) = fs::symlink_metadata(&lock_path) {
         reject_link_or_reparse(&lock_path, &meta)?;
         if !meta.is_file() {
@@ -353,7 +353,7 @@ fn snapshot_inner(source: &Path, destination: &Path, day: &str, cancel: &AtomicB
     if fs::symlink_metadata(source.join(MANIFEST)).is_ok() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "Имя .strela-manifest.json зарезервировано для проверки копии",
+            "Имя .rusty-commander-manifest.json зарезервировано для проверки копии",
         ));
     }
     let mut buffer = vec![0u8; BUFFER_SIZE];
@@ -854,7 +854,7 @@ mod tests {
             snapshot(&src, &dst, "2026-12-13", &cancel).unwrap_err().kind(),
             io::ErrorKind::InvalidData
         );
-        fs::create_dir(dst.join("Strela-2026-12-14")).unwrap();
+        fs::create_dir(dst.join("Rusty-Commander-2026-12-14")).unwrap();
         assert_eq!(
             snapshot(&src, &dst, "2026-12-14", &cancel).unwrap_err().kind(),
             io::ErrorKind::InvalidData
@@ -947,7 +947,7 @@ mod tests {
     #[test]
     fn stale_stages_are_reported_and_preserved() {
         let t = tempfile::tempdir().unwrap();
-        let stale = t.path().join(".Strela-2026-12-13.tmp-123-1");
+        let stale = t.path().join(".Rusty-Commander-2026-12-13.tmp-123-1");
         fs::create_dir(&stale).unwrap();
         fs::write(stale.join("valuable"), b"keep").unwrap();
         assert_eq!(stale_stages(t.path()).unwrap(), vec![stale.clone()]);
@@ -1036,7 +1036,7 @@ mod tests {
                 .kind(),
             io::ErrorKind::Unsupported
         );
-        assert!(!dst.join("Strela-2026-01-01").exists());
+        assert!(!dst.join("Rusty-Commander-2026-01-01").exists());
     }
 
     #[test]
@@ -1046,7 +1046,7 @@ mod tests {
         let dst = t.path().join("dst");
         fs::create_dir(&src).unwrap();
         fs::create_dir(&dst).unwrap();
-        let lock = File::create(dst.join(".strela-backup.lock")).unwrap();
+        let lock = File::create(dst.join(".rusty-commander-backup.lock")).unwrap();
         lock.try_lock().unwrap();
         assert_eq!(
             snapshot(&src, &dst, "2026-01-01", &AtomicBool::new(false))

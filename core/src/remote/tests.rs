@@ -61,7 +61,7 @@ fn leftovers(dir: &Path) -> Vec<PathBuf> {
     fn walk(p: &Path, out: &mut Vec<PathBuf>) {
         for e in fs::read_dir(p).into_iter().flatten().flatten() {
             let n = e.file_name().to_string_lossy().into_owned();
-            if n.contains(".strela-") {
+            if n.contains(".rusty-commander-") {
                 out.push(e.path());
             }
             if e.path().is_dir() {

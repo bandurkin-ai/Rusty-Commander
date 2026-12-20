@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use egui::{RichText, Ui};
 use egui_phosphor::regular as ic;
-use strela_core::duplicates::{self, ScanProgress, ScanReport};
+use rusty_commander_core::duplicates::{self, ScanProgress, ScanReport};
 
 use crate::theme;
 
@@ -82,7 +82,7 @@ impl DuplicateDialog {
             ui.label(format!(
                 "Файлов: {} · прочитано: {} · пропущено: {} · групп: {}",
                 report.files,
-                strela_core::format_size(report.bytes),
+                rusty_commander_core::format_size(report.bytes),
                 report.skipped,
                 report.groups.len()
             ));
@@ -107,8 +107,8 @@ impl DuplicateDialog {
                             let label = format!(
                                 "Файлов {} · по {} · объём повторов {}",
                                 group.paths.len(),
-                                strela_core::format_size(group.size),
-                                strela_core::format_size(
+                                rusty_commander_core::format_size(group.size),
+                                rusty_commander_core::format_size(
                                     group.size.saturating_mul(group.paths.len().saturating_sub(1) as u64)
                                 ),
                             );
@@ -143,7 +143,7 @@ impl DuplicateDialog {
             ui.label(format!(
                 "Проверено файлов: {} · прочитано: {} · пропущено: {}",
                 self.progress.files,
-                strela_core::format_size(self.progress.bytes),
+                rusty_commander_core::format_size(self.progress.bytes),
                 self.progress.skipped,
             ));
             if let Some(path) = &self.progress.current {

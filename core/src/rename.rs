@@ -421,7 +421,7 @@ pub fn rename_pairs(pairs: &[(PathBuf, PathBuf)]) -> Result<Vec<(PathBuf, PathBu
     let temps: Vec<PathBuf> = pairs
         .iter()
         .enumerate()
-        .map(|(i, (a, _))| a.with_file_name(format!(".strela-ren-{pid}-{i}")))
+        .map(|(i, (a, _))| a.with_file_name(format!(".rusty-commander-ren-{pid}-{i}")))
         .collect();
     let mut phase1 = 0;
     let mut failure = None;

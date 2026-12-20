@@ -45,7 +45,7 @@ pub(crate) fn plan_hide(sources: &[PathBuf]) -> Vec<(PathBuf, PathBuf)> {
         .map(|src| {
             let hidden = loop {
                 let candidate = src.with_file_name(format!(
-                    ".strela-del-{}-{stamp}-{}",
+                    ".rusty-commander-del-{}-{stamp}-{}",
                     std::process::id(),
                     N.fetch_add(1, Ordering::Relaxed)
                 ));
@@ -501,7 +501,7 @@ fn wipe_file(ctx: &Ctx, path: &Path, size: u64, passes: u64, rng: &Mutex<XorShif
     f.sync_all()?;
     drop(f);
     // Случайное имя, чтобы в записях файловой системы не осталось исходного.
-    let anon = path.with_file_name(format!(".strela-wipe-{:016x}", rng.lock().unwrap().0));
+    let anon = path.with_file_name(format!(".rusty-commander-wipe-{:016x}", rng.lock().unwrap().0));
     let victim = if fs::rename(path, &anon).is_ok() {
         anon
     } else {

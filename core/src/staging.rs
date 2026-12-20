@@ -22,7 +22,7 @@ impl LocalStage {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         for _ in 0..256 {
             let n = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = target.with_file_name(format!(".strela-{}-{n}.tmp", std::process::id()));
+            let path = target.with_file_name(format!(".rusty-commander-{}-{n}.tmp", std::process::id()));
             if path == target {
                 continue;
             }

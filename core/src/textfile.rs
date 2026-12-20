@@ -317,7 +317,7 @@ static TMP_N: AtomicU64 = AtomicU64::new(0);
 
 fn tmp_path(target: &Path) -> PathBuf {
     let n = TMP_N.fetch_add(1, Ordering::Relaxed);
-    let name = format!(".strela-{}-{n}.tmp", std::process::id());
+    let name = format!(".rusty-commander-{}-{n}.tmp", std::process::id());
     target
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
