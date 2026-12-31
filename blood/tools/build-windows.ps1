@@ -18,6 +18,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
     & $env:BLOOD_BIN build commander.gui.main -o "$OutputDirectory\Rusty-Commander-Blood.exe"
     if ($LASTEXITCODE -ne 0) { throw 'GUI build failed' }
+    # Preserve the compiler's entry point while suppressing an Explorer console window.
+    & editbin.exe /SUBSYSTEM:WINDOWS "$OutputDirectory\Rusty-Commander-Blood.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'GUI subsystem update failed' }
     & "$PSScriptRoot\windows-gui-smoke.ps1" -Executable "$OutputDirectory\Rusty-Commander-Blood.exe" -OutputDirectory $OutputDirectory
     $env:COMMANDER_BIN = "$OutputDirectory\commander-cli.exe"
     python "$PSScriptRoot\smoke.py"

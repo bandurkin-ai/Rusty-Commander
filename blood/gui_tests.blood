@@ -73,3 +73,47 @@ test "pagination_keeps_cursor_in_bounds" {
         assert s.panels.right.cursor == 0
     }
 }
+
+test "rendered_panels_have_separate_bounds_and_keyboard_routes" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/left/folder")?
+        std.sys.Fs.make_dir_all("/right")?
+        let s = create("/left", "/right")?
+        let w = ui.Scene.open<Msg>(128, 1200.0, 760.0)
+        let shell = ui.Window.headless(.Dark)
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        let root = ui.key("commander").child("panels")
+        let left = w.rect_of(root.child("left")) ?? ui.Rect.zero()
+        let right = w.rect_of(root.child("right")) ?? ui.Rect.zero()
+        assert left.w > 400.0 && right.w > 400.0
+        assert left.h > 300.0 && right.h > 300.0
+        assert left.x + left.w <= right.x
+        w.input_with(mut s, .Key { key: .Tab }, draw) { mut state, move msg, move cmds =>
+            update(mut state, move msg)
+            cmds
+        }
+        assert s.panels.right_active
+        w.input_with(mut s, .Key { key: .Tab }, draw) { mut state, move msg, move cmds =>
+            update(mut state, move msg)
+            cmds
+        }
+        w.input_with(mut s, .Key { key: .Enter }, draw) { mut state, move msg, move cmds =>
+            update(mut state, move msg)
+            cmds
+        }
+        assert s.panels.left.path.ends_with("folder")
+        assert s.panels.right.path == "/right"
+        update(mut s, .Path { right: false, value: "/right" })
+        let _ = w.step_with(s, mut shell, ui.OutlineText {}, draw)
+        let field = root.child("left").child("location").child("path")
+        w.input_with(mut s, .Focus(field), draw) { mut state, move msg, move cmds =>
+            update(mut state, move msg)
+            cmds
+        }
+        w.input_with(mut s, .Key { key: .Enter }, draw) { mut state, move msg, move cmds =>
+            update(mut state, move msg)
+            cmds
+        }
+        assert s.panels.left.path == "/right"
+    }
+}
