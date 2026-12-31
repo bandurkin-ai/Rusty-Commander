@@ -26,5 +26,7 @@ try {
     python "$PSScriptRoot\smoke.py"
     if ($LASTEXITCODE -ne 0) { throw 'CLI smoke test failed' }
     Copy-Item README.md "$OutputDirectory\README.md"
-    Get-ChildItem $OutputDirectory -Filter '*.exe' | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize | Out-String | Set-Content "$OutputDirectory\SHA256SUMS.txt"
+    Get-ChildItem $OutputDirectory -Filter '*.exe' | Sort-Object Name | Get-FileHash -Algorithm SHA256 |
+        ForEach-Object { '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf) } |
+        Set-Content -Encoding ascii "$OutputDirectory\SHA256SUMS.txt"
 } finally { Pop-Location }
