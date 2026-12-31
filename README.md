@@ -126,7 +126,7 @@ Rust + egui. Один portable `.exe`, без установки. Тёмная �
 
 ## Перенос на Blood
 
-Начат отдельный перенос на Blood 0.0.28: чтение и сортировка каталогов, состояние двух панелей и сценарный CLI. Код, запуск и ограничения — в [blood/README.md](blood/README.md), этапы — в [blood/MIGRATION.md](blood/MIGRATION.md). Это пока не замена Windows-приложению.
+Начат отдельный перенос на Blood 0.0.28: чтение и сортировка каталогов, графический интерфейс с двумя панелями, сценарный CLI и отдельная сборка Windows в GitHub Actions. Код, запуск и ограничения — в [blood/README.md](blood/README.md), этапы — в [blood/MIGRATION.md](blood/MIGRATION.md). Это пока не замена Windows-приложению.
 
 ## Устройство
 

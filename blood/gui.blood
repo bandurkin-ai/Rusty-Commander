@@ -122,6 +122,7 @@ priv fn draw_panel(s: State, right: bool, mut v: ui.View<Msg>) {
         v.button("activate", if active { "$title • активна" } else { title }, .Activate(right))
         v.row("location", ui.Box { gap: 6.0 }) { mut v =>
             v.field("path", "Путь", draft, ui.FieldSpec {}) { move value => .Path { right, value: move value } }
+            v.on_key(.Enter, ui.Mods {}, .Go(right))
             v.button("go", "Перейти", .Go(right))
         }
         v.text("current", p.path, muted)

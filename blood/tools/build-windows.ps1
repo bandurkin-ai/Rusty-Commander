@@ -18,10 +18,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
     & $env:BLOOD_BIN build commander.gui.main -o "$OutputDirectory\Rusty-Commander-Blood.exe"
     if ($LASTEXITCODE -ne 0) { throw 'GUI build failed' }
+    & "$PSScriptRoot\windows-gui-smoke.ps1" -Executable "$OutputDirectory\Rusty-Commander-Blood.exe" -OutputDirectory $OutputDirectory
     $env:COMMANDER_BIN = "$OutputDirectory\commander-cli.exe"
     python "$PSScriptRoot\smoke.py"
     if ($LASTEXITCODE -ne 0) { throw 'CLI smoke test failed' }
-    & "$PSScriptRoot\windows-gui-smoke.ps1" -Executable "$OutputDirectory\Rusty-Commander-Blood.exe" -OutputDirectory $OutputDirectory
     Copy-Item README.md "$OutputDirectory\README.md"
     Get-ChildItem $OutputDirectory -Filter '*.exe' | Get-FileHash -Algorithm SHA256 | Format-Table -AutoSize | Out-String | Set-Content "$OutputDirectory\SHA256SUMS.txt"
 } finally { Pop-Location }
