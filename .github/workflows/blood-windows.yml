@@ -1,0 +1,48 @@
+name: Blood — Windows 11
+
+on:
+  push:
+    branches: ['blood/**']
+    paths: ['blood/**', '.github/workflows/blood-windows.yml']
+  pull_request:
+    paths: ['blood/**', '.github/workflows/blood-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blood-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Native GUI and CLI (x64)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      BLOOD_CPU: x86-64
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Locate Clang
+        run: |
+          $clang = (Get-Command clang.exe -ErrorAction Stop).Source
+          $env:BLOOD_CC = $clang
+          "BLOOD_CC=$clang" >> $env:GITHUB_ENV
+          & $clang --version
+      - name: Check, test, build and render
+        run: ./blood/tools/build-windows.ps1
+      - name: Upload portable Windows build and validation
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Rusty-Commander-Blood-Windows-x64
+          path: blood/dist/
+          if-no-files-found: warn
+          retention-days: 14

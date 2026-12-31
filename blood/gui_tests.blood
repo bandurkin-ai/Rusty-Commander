@@ -1,0 +1,75 @@
+namespace commander.gui
+
+test "two_panels_selection_and_failed_path" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/left/folder")?
+        std.sys.Fs.make_dir_all("/right")?
+        std.sys.write_text("/left/file2.txt", "ab")?
+        let s = create("/left", "/right")?
+        assert s.panels.left.entries.len() == 2
+        assert s.panels.right.entries.is_empty()
+        update(mut s, .Pick { right: false, index: 1 })
+        assert s.panels.left.cursor == 1
+        update(mut s, .Pick { right: false, index: 999 })
+        assert s.panels.left.cursor == 1
+        update(mut s, .Path { right: true, value: "/missing" })
+        update(mut s, .Go(true))
+        assert s.panels.right.path == "/right"
+        assert s.status.contains("/missing")
+        assert s.right_draft == "/missing"
+        update(mut s, .Action("tab"))
+        assert !s.panels.right_active
+    }
+}
+
+test "directory_navigation_and_drafts" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/left/folder")?
+        std.sys.Fs.make_dir_all("/right")?
+        let s = create("/left", "/right")?
+        update(mut s, .Action("enter"))
+        assert s.panels.left.path.ends_with("folder")
+        assert s.left_draft == s.panels.left.path
+        update(mut s, .Action("parent"))
+        assert s.panels.left.path == "/left"
+        assert s.panels.right.path == "/right"
+        update(mut s, .Path { right: false, value: "/right" })
+        update(mut s, .Go(false))
+        assert s.panels.left.path == "/right"
+    }
+}
+
+test "sort_and_hidden_refresh_are_wired" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/left")?
+        std.sys.write_text("/left/file10", "1")?
+        std.sys.write_text("/left/file2", "12")?
+        std.sys.write_text("/left/.rusty-commander-temp", "")?
+        let s = create("/left", "/left")?
+        update(mut s, .Sort(.Size))
+        assert s.panels.left.entries[0].name == "file10"
+        update(mut s, .Descending)
+        assert s.panels.right.entries[0].name == "file2"
+        update(mut s, .Hidden)
+        assert s.options.show_hidden
+        assert s.panels.left.entries.len() == 3
+        assert s.panels.right.entries.len() == 3
+    }
+}
+
+test "pagination_keeps_cursor_in_bounds" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/many")?
+        std.sys.Fs.make_dir_all("/empty")?
+        for i in 0..205 { std.sys.write_text("/many/file$i", "")? }
+        let s = create("/many", "/empty")?
+        update(mut s, .Page { right: false, next: true })
+        assert s.panels.left.cursor == 200
+        update(mut s, .Page { right: false, next: true })
+        assert s.panels.left.cursor == 204
+        update(mut s, .Page { right: false, next: false })
+        assert s.panels.left.cursor == 4
+        update(mut s, .Page { right: true, next: true })
+        assert s.panels.right.cursor == 0
+    }
+}

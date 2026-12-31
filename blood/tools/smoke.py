@@ -36,9 +36,10 @@ with tempfile.TemporaryDirectory(prefix="commander-blood-") as temporary:
         os.utime(left / name, ns=(stamp, stamp))
     app = snapshot(left, right)
     entries = app["left"]["entries"]
-    assert [e["name"] for e in entries] == ["Folder.ext", "file2.txt", "file10.TXT", "Фото 9", "фото 10"]
+    assert [e["name"] for e in entries] == ["Folder.ext", *([".hidden"] if os.name == "nt" else []), "file2.txt", "file10.TXT", "Фото 9", "фото 10"]
     assert entries[0]["is_dir"] and entries[0]["size"] == 0 and entries[0]["ext"] == ""
-    assert entries[1]["size"] == 2 and entries[1]["ext"] == "txt"
+    file2 = next(e for e in entries if e["name"] == "file2.txt")
+    assert file2["size"] == 2 and file2["ext"] == "txt"
     assert [e["name"] for e in app["right"]["entries"]] == ["other"]
     assert len(snapshot("--hidden", left)["left"]["entries"]) == 7
     for key in ("name", "ext", "size", "modified"):

@@ -2,6 +2,7 @@ name: Rusty-Commander
 
 on:
   push:
+    branches-ignore: ["blood/**"]
   workflow_dispatch:
 
 permissions:

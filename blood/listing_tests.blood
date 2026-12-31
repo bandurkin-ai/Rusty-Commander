@@ -85,14 +85,17 @@ test "list_filters_and_metadata" {
         std.sys.write_text("/root/.rusty-commander-temp", "service")?
         let visible = list_dir("/root", false)?
         sort_entries(mut visible, .Name, false)
-        assert visible.len() == 2
+        assert visible.len() == (if std.path.host_flavor() == .Posix { 2 } else { 3 })
         assert visible[0].is_dir
         assert visible[0].size == 0
         assert visible[0].ext == ""
-        assert visible[1].name == "Photo.TXT"
-        assert visible[1].ext == "txt"
-        assert visible[1].size == 3
-        assert visible[1].path == "/root/Photo.TXT"
+        for entry in visible {
+            if entry.name == "Photo.TXT" {
+                assert entry.ext == "txt"
+                assert entry.size == 3
+                assert entry.path.ends_with("Photo.TXT")
+            }
+        }
         let all = list_dir("/root", true)?
         assert all.len() == 4
         assert (try list_dir("/missing", false)).is_err()

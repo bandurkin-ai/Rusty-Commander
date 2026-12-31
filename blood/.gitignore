@@ -9,3 +9,5 @@
 /commander
 .toolchain/
 __pycache__/
+dist/
+/Rusty-Commander-Blood

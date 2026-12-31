@@ -1,0 +1,204 @@
+namespace commander.gui
+
+pub const PAGE_SIZE: u64 = 200
+
+pub struct State {
+    pub panels: commander.panel.Commander
+    pub options: commander.listing.Options
+    pub left_draft: str
+    pub right_draft: str
+    pub status: str = "Готово"
+}
+
+pub enum Msg {
+    Activate(bool)
+    Pick { right: bool, index: u64 }
+    Path { right: bool, value: str }
+    Go(bool)
+    Action(str)
+    Sort(commander.listing.SortKey)
+    Hidden
+    Descending
+    Page { right: bool, next: bool }
+}
+
+pub fn create(left: str, right: str) -> State needs { std.sys.Fs } fails { std.sys.IoError } {
+    let options = commander.listing.Options {}
+    let panels = commander.panel.Commander {
+        left: commander.panel.open(left, options)?,
+        right: commander.panel.open(right, options)?,
+        right_active: false,
+    }
+    State { left_draft: panels.left.path.clone(), right_draft: panels.right.path.clone(), panels: move panels, options }
+}
+
+priv fn sync_paths(mut s: State) {
+    s.left_draft = s.panels.left.path.clone()
+    s.right_draft = s.panels.right.path.clone()
+}
+
+priv fn reload(mut s: State, options: commander.listing.Options)
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let left = commander.panel.open(s.panels.left.path, options)?
+    let right = commander.panel.open(s.panels.right.path, options)?
+    s.panels.left = move left
+    s.panels.right = move right
+    s.options = options
+    sync_paths(mut s)
+}
+
+priv fn change(mut s: State, move msg: Msg) needs { std.sys.Fs } fails { std.sys.IoError } {
+    match move msg {
+        .Activate(right) => s.panels.right_active = right,
+        .Pick { right, index } => {
+            s.panels.right_active = right
+            if right {
+                if index < s.panels.right.entries.len() { s.panels.right.cursor = index }
+            } else {
+                if index < s.panels.left.entries.len() { s.panels.left.cursor = index }
+            }
+        },
+        .Path { right, value } => {
+            if right { s.right_draft = move value } else { s.left_draft = move value }
+        },
+        .Go(right) => {
+            s.panels.right_active = right
+            if right { commander.panel.navigate(mut s.panels.right, s.right_draft, s.options)? }
+            else { commander.panel.navigate(mut s.panels.left, s.left_draft, s.options)? }
+            sync_paths(mut s)
+        },
+        .Action(command) => {
+            let _ = commander.panel.apply(mut s.panels, command, mut s.options)?
+            sync_paths(mut s)
+        },
+        .Sort(key) => {
+            s.options.key = key
+            commander.listing.sort_entries(mut s.panels.left.entries, key, s.options.descending)
+            commander.listing.sort_entries(mut s.panels.right.entries, key, s.options.descending)
+        },
+        .Hidden => reload(mut s, commander.listing.Options { show_hidden: !s.options.show_hidden, ..s.options })?,
+        .Descending => {
+            s.options.descending = !s.options.descending
+            commander.listing.sort_entries(mut s.panels.left.entries, s.options.key, s.options.descending)
+            commander.listing.sort_entries(mut s.panels.right.entries, s.options.key, s.options.descending)
+        },
+        .Page { right, next } => {
+            s.panels.right_active = right
+            let p = if right { s.panels.right.cursor } else { s.panels.left.cursor }
+            let len = if right { s.panels.right.entries.len() } else { s.panels.left.entries.len() }
+            let index = if next {
+                if len == 0 { 0 } else { std.num.min(p + PAGE_SIZE, len - 1) }
+            } else { if p >= PAGE_SIZE { p - PAGE_SIZE } else { 0 } }
+            if right { s.panels.right.cursor = index } else { s.panels.left.cursor = index }
+        },
+    }
+}
+
+/// Ошибка доступна пользователю; состояние каталога сохраняется обработчиком navigate.
+pub fn update(mut s: State, move msg: Msg) needs { std.sys.Fs } {
+    s.status = "Готово"
+    change(mut s, move msg) catch { std.sys.IoError { path, .. } => {
+        s.status = "Не удалось открыть: $path"
+    } }
+}
+
+priv fn key_label(key: commander.listing.SortKey) -> str {
+    match key { .Name => "Имя", .Ext => "Тип", .Size => "Размер", .Modified => "Дата" }
+}
+
+priv fn draw_panel(s: State, right: bool, mut v: ui.View<Msg>) {
+    let p = if right { s.panels.right } else { s.panels.left }
+    let draft = if right { s.right_draft } else { s.left_draft }
+    let active = s.panels.right_active == right
+    let border = if active { ui.Color.srgb(78, 145, 255, 1.0) } else { ui.Color.srgb(65, 73, 89, 1.0) }
+    let panel_style = v.style(ui.Style { bg: .Some(ui.Color.srgb(24, 29, 38, 1.0)), border: .Some(border), border_w: 1.0, radius: 8.0, pad: ui.Insets.all(10.0) })
+    let normal = v.style(ui.Style { color: .Some(ui.Color.srgb(219, 225, 235, 1.0)), font: ui.Font { size_pt: 13.0 } })
+    let muted = v.style(ui.Style { color: .Some(ui.Color.srgb(149, 163, 184, 1.0)), font: ui.Font { size_pt: 12.0 } })
+    let selected = v.style(ui.Style { bg: .Some(ui.Color.srgb(39, 77, 128, 1.0)), radius: 3.0 })
+    let plain = v.style(ui.Style { hover_bg: .Some(ui.Color.srgb(35, 45, 60, 1.0)), radius: 3.0 })
+    let title = if right { "Правая панель" } else { "Левая панель" }
+    let id = if right { "right" } else { "left" }
+    v.col(id, ui.Box { h: .Fill, gap: 8.0, style: panel_style }) { mut v =>
+        v.button("activate", if active { "$title • активна" } else { title }, .Activate(right))
+        v.row("location", ui.Box { gap: 6.0 }) { mut v =>
+            v.field("path", "Путь", draft, ui.FieldSpec {}) { move value => .Path { right, value: move value } }
+            v.button("go", "Перейти", .Go(right))
+        }
+        v.text("current", p.path, muted)
+        v.row("columns", ui.Box {}) { mut v =>
+            v.text_box("name", "Имя", .Fill, .Fixed(24.0), muted)
+            v.text_box("size", "Размер, Б", .Fixed(105.0), .Fixed(24.0), muted)
+            v.text_box("type", "Тип", .Fixed(65.0), .Fixed(24.0), muted)
+        }
+        v.scroll("files", ui.Box { h: .Fill }) { mut v =>
+            let first = p.cursor / PAGE_SIZE * PAGE_SIZE
+            let end = std.num.min(first + PAGE_SIZE, p.entries.len())
+            for i in first..end {
+                let e = p.entries[i]
+                v.row("entry-$i", ui.Box { h: .Fixed(30.0), style: if i == p.cursor { selected } else { plain } }) { mut v =>
+                    v.on_click(.Pick { right, index: i })
+                    v.text_box("name", if e.is_dir { "▸ ${e.name}" } else { e.name }, .Fill, .Fixed(30.0), normal)
+                    v.text_box("size", if e.is_dir { "<DIR>" } else { "${e.size}" }, .Fixed(105.0), .Fixed(30.0), muted)
+                    v.text_box("ext", e.ext, .Fixed(65.0), .Fixed(30.0), muted)
+                }
+            }
+            if p.entries.is_empty() { v.text("empty", "Каталог пуст", muted) }
+        }
+        v.row("page", ui.Box { gap: 8.0 }) { mut v =>
+            v.button("prev", "‹", .Page { right, next: false })
+            let first = if p.entries.is_empty() { 0 } else { p.cursor / PAGE_SIZE * PAGE_SIZE + 1 }
+            let end = std.num.min((p.cursor / PAGE_SIZE + 1) * PAGE_SIZE, p.entries.len())
+            v.text("count", "$first–$end / ${p.entries.len()}", muted)
+            v.button("next", "›", .Page { right, next: true })
+        }
+    }
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let base = v.style(ui.Style { bg: .Some(ui.Color.srgb(15, 19, 27, 1.0)), pad: ui.Insets.all(14.0) })
+    let title_style = v.style(ui.Style { font: ui.Font { size_pt: 21.0, face: ui.FACE_SEMIBOLD } })
+    v.col("commander", ui.Box { h: .Fill, gap: 12.0, style: base }) { mut v =>
+        v.key(.Tab, ui.Mods {}, .Action("tab"))
+        v.key(.Up, ui.Mods {}, .Action("up"))
+        v.key(.Down, ui.Mods {}, .Action("down"))
+        v.key(.Enter, ui.Mods {}, .Action("enter"))
+        v.key(.Backspace, ui.Mods {}, .Action("parent"))
+        v.key(.F { n: 2 }, ui.Mods {}, .Action("refresh"))
+        v.text("title", "Rusty-Commander", title_style)
+        v.row("toolbar", ui.Box { gap: 8.0 }) { mut v =>
+            v.button("parent", "↑ Родитель", .Action("parent"))
+            v.button("open", "Открыть каталог", .Action("enter"))
+            v.button("refresh", "Обновить", .Action("refresh"))
+            v.button("hidden", if s.options.show_hidden { "Скрытые: да" } else { "Скрытые: нет" }, .Hidden)
+            v.button("direction", if s.options.descending { "По убыванию" } else { "По возрастанию" }, .Descending)
+        }
+        v.row("sort", ui.Box { gap: 8.0 }) { mut v =>
+            let keys: Vec<commander.listing.SortKey> = [.Name, .Ext, .Size, .Modified]
+            for key in keys {
+                let label = key_label(key)
+                v.button(label, if key == s.options.key { "• $label" } else { label }, .Sort(key))
+            }
+        }
+        v.row("panels", ui.Box { h: .Fill, gap: 12.0 }) { mut v =>
+            draw_panel(s, false, mut v)
+            draw_panel(s, true, mut v)
+        }
+        v.text("status", s.status, ui.StyleId.none())
+        v.label("Tab — панель   ↑↓ — выбор   Enter — открыть   Backspace — выше   F2 — обновить")
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, ui.WindowHost } {
+        let left = std.sys.Env.var("COMMANDER_LEFT") ?? "."
+        let right = std.sys.Env.var("COMMANDER_RIGHT") ?? left.clone()
+        let state = try create(left, right)
+        let .Ok(state) = state else {
+            std.sys.Stdio.eprintln("Не удалось открыть начальные каталоги")
+            return 1
+        }
+        ui.app.run("Rusty-Commander — Blood", 1200.0, 760.0, move state, draw) { mut state, move msg, mut _cmds =>
+            update(mut state, move msg)
+        }
+    }
+}
