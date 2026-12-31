@@ -1,0 +1,118 @@
+namespace commander.listing
+
+priv fn fixture(name: str, is_dir: bool, size: u64, modified: i64) -> Entry {
+    Entry {
+        name: name.clone(), path: name.clone(), is_dir, size, modified,
+        hidden: false, ext: std.text.lower(std.path.extension(name) ?? ""),
+    }
+}
+
+test "natural_original_rust_cases" {
+    assert natural_cmp("file2", "file10") == .Less
+    assert natural_cmp("Abc", "abd") == .Less
+    assert natural_cmp("Фото 9", "фото 10") == .Less
+    assert natural_cmp("a007", "a7") == .Equal
+    assert natural_cmp("a007b", "a7c") == .Less
+    assert natural_cmp("x", "x1") == .Less
+    assert natural_cmp("", "") == .Equal
+    assert natural_cmp("é1", "É01") == .Equal
+    assert natural_cmp("Ёж", "ёж") == .Equal
+    assert natural_cmp("ЯБЛОКО", "яблоко") == .Equal
+    assert natural_cmp("a1", "аб") == .Less
+}
+
+test "natural_unbounded_numbers_and_zeroes" {
+    assert natural_cmp("f999999999999999999999999999999", "f1000000000000000000000000000000") == .Less
+    assert natural_cmp("f000000000000000000000000000001", "f1") == .Equal
+    assert natural_cmp("0", "000") == .Equal
+    assert natural_cmp("x000a", "x0b") == .Less
+    assert natural_cmp("", "0") == .Less
+}
+
+test "natural_preorder_laws" {
+    let names: Vec<str> = ["", "a", "A", "0", "00", "1", "2", "10", "a007", "A7", "a7b", "Фото 9", "фото 10", "Ёж", "ёж", "é1", "É01"]
+    for a in names {
+        assert natural_cmp(a, a) == .Equal
+        for b in names {
+            let ab = natural_cmp(a, b)
+            let ba = natural_cmp(b, a)
+            assert (ab == .Equal && ba == .Equal) || (ab == .Less && ba == .Greater) || (ab == .Greater && ba == .Less)
+            for c in names {
+                if ab != .Greater && natural_cmp(b, c) != .Greater {
+                    assert natural_cmp(a, c) != .Greater
+                }
+            }
+        }
+    }
+}
+
+test "directories_first_for_every_sort_direction" {
+    let keys: Vec<SortKey> = [.Name, .Ext, .Size, .Modified]
+    for key in keys {
+        let dirs: Vec<bool> = [false, true]
+        for descending in dirs {
+            let entries: Vec<Entry> = [fixture("file2.TXT", false, 20, 2), fixture("z-folder", true, 0, 9), fixture("file10.rs", false, 10, 1)]
+            sort_entries(mut entries, key, descending)
+            assert entries[0].is_dir
+            assert !entries[1].is_dir
+            assert !entries[2].is_dir
+            assert compare_entries(entries[1], entries[2], key, descending) != .Greater
+        }
+    }
+}
+
+test "sort_keys_and_tiebreaks" {
+    let entries: Vec<Entry> = [fixture("file10.txt", false, 10, 3), fixture("file2.txt", false, 10, 2), fixture("a.rs", false, 2, 1)]
+    sort_entries(mut entries, .Name, false)
+    assert entries[1].name == "file2.txt"
+    sort_entries(mut entries, .Ext, false)
+    assert entries[0].name == "a.rs"
+    assert entries[1].name == "file2.txt"
+    sort_entries(mut entries, .Size, true)
+    assert entries[0].name == "file10.txt"
+    assert entries[2].size == 2
+    sort_entries(mut entries, .Modified, false)
+    assert entries[0].modified == 1
+    assert entries[2].modified == 3
+    assert cycle(cycle(cycle(cycle(.Name)))) == .Name
+}
+
+test "list_filters_and_metadata" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/root/Folder.ext")?
+        std.sys.write_text("/root/Photo.TXT", "abc")?
+        std.sys.write_text("/root/.hidden", "hidden")?
+        std.sys.write_text("/root/.rusty-commander-temp", "service")?
+        let visible = list_dir("/root", false)?
+        sort_entries(mut visible, .Name, false)
+        assert visible.len() == 2
+        assert visible[0].is_dir
+        assert visible[0].size == 0
+        assert visible[0].ext == ""
+        assert visible[1].name == "Photo.TXT"
+        assert visible[1].ext == "txt"
+        assert visible[1].size == 3
+        assert visible[1].path == "/root/Photo.TXT"
+        let all = list_dir("/root", true)?
+        assert all.len() == 4
+        assert (try list_dir("/missing", false)).is_err()
+        assert (try list_dir("/root/Photo.TXT", false)).is_err()
+    }
+}
+
+test "links_follow_targets_and_keep_dangling_entries" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/root/target")?
+        std.sys.write_text("/root/data", "12345")?
+        std.sys.Fs.symlink("/root/target", "/root/dir-link")?
+        std.sys.Fs.symlink("/root/data", "/root/file-link")?
+        std.sys.Fs.symlink("/missing", "/root/dangling")?
+        let entries = list_dir("/root", true)?
+        assert entries.len() == 5
+        for entry in entries {
+            if entry.name == "dir-link" { assert entry.is_dir }
+            if entry.name == "file-link" { assert entry.size == 5 }
+            if entry.name == "dangling" { assert !entry.is_dir }
+        }
+    }
+}

@@ -1,0 +1,125 @@
+namespace commander.listing
+
+/// Перенос core/src/listing.rs. Время — наносекунды Unix, папки имеют размер 0.
+@derive(std.Json)
+pub struct Entry {
+    pub name: str
+    pub path: str
+    pub is_dir: bool
+    pub size: u64
+    pub modified: i64
+    pub hidden: bool
+    pub ext: str
+}
+
+@derive(Copy, std.Eq)
+pub enum SortKey { Name, Ext, Size, Modified }
+
+@derive(Copy)
+pub struct Options {
+    pub show_hidden: bool = false
+    pub key: SortKey = .Name
+    pub descending: bool = false
+}
+
+pub fn cycle(key: SortKey) -> SortKey {
+    match key {
+        .Name => .Ext,
+        .Ext => .Size,
+        .Size => .Modified,
+        .Modified => .Name,
+    }
+}
+
+priv fn digit(c: u8) -> bool {
+    c >= 48 && c <= 57
+}
+
+/// Числовые фрагменты сравниваются без преобразования в целое и без аллокаций.
+pub fn natural_cmp(a: str, b: str) -> Ordering {
+    let i: u64 = 0
+    let j: u64 = 0
+    while i < a.len() && j < b.len() {
+        if digit(a.byte(i)) && digit(b.byte(j)) {
+            let ei = i
+            let ej = j
+            while ei < a.len() && digit(a.byte(ei)) { ei += 1 }
+            while ej < b.len() && digit(b.byte(ej)) { ej += 1 }
+            while i < ei && a.byte(i) == 48 { i += 1 }
+            while j < ej && b.byte(j) == 48 { j += 1 }
+            let lengths = (ei - i).cmp(ej - j)
+            if lengths != .Equal { return lengths }
+            while i < ei && j < ej {
+                let order = a.byte(i).cmp(b.byte(j))
+                if order != .Equal { return order }
+                i += 1
+                j += 1
+            }
+            i = ei
+            j = ej
+        } else {
+            let ac = std.text.decode_char(a, i)
+            let bc = std.text.decode_char(b, j)
+            let la: u32 = std.text.lower_char(ac.c)
+            let lb: u32 = std.text.lower_char(bc.c)
+            let order = la.cmp(lb)
+            if order != .Equal { return order }
+            i += ac.len
+            j += bc.len
+        }
+    }
+    if i < a.len() { return .Greater }
+    if j < b.len() { return .Less }
+    .Equal
+}
+
+pub fn compare_entries(a: Entry, b: Entry, key: SortKey, descending: bool) -> Ordering {
+    if a.is_dir != b.is_dir {
+        return if a.is_dir { .Less } else { .Greater }
+    }
+    let order = match key {
+        .Name => natural_cmp(a.name, b.name),
+        .Ext => a.ext.cmp(b.ext),
+        .Size => a.size.cmp(b.size),
+        .Modified => a.modified.cmp(b.modified),
+    }
+    if order == .Equal { order = natural_cmp(a.name, b.name) }
+    if !descending { return order }
+    match order {
+        .Less => .Greater,
+        .Equal => .Equal,
+        .Greater => .Less,
+    }
+}
+
+pub fn sort_entries(mut entries: Vec<Entry>, key: SortKey, descending: bool) {
+    entries.sort_by { a, b => compare_entries(a, b, key, descending) }
+}
+
+/// Ошибки отдельных записей пропускаются, ошибка самого каталога передаётся вызывающему.
+pub fn list_dir(dir: str, show_hidden: bool) -> Vec<Entry>
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out: Vec<Entry> = Vec.with_capacity(256)
+    for item in std.sys.Fs.list(dir)? {
+        let hidden = item.hidden || (std.path.host_flavor() == .Posix && item.name.starts_with("."))
+        if !show_hidden && (hidden || item.name.starts_with(".rusty-commander-")) {
+            continue
+        }
+        let path = std.path.join_in(std.path.host_flavor(), dir, item.name)
+        let own = try std.sys.Fs.stat(path)
+        let .Ok(md) = own else { continue }
+        if md.kind == .Symlink {
+            md = std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path)) ?? md
+        }
+        let is_dir = md.kind == .Dir
+        let ext = if is_dir { "" } else {
+            std.text.lower(std.path.extension_in(std.path.host_flavor(), item.name) ?? "")
+        }
+        out.push(Entry {
+            name: item.name.clone(), path: move path, is_dir,
+            size: if is_dir { 0 } else { md.len },
+            modified: md.modified.ns, hidden, ext: move ext,
+        })
+    }
+    out
+}

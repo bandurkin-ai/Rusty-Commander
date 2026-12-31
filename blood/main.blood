@@ -1,0 +1,99 @@
+namespace commander
+
+priv const HELP: str = "Rusty-Commander / Blood — начало переноса\nИспользование: commander [--hidden] [--desc] [--sort name|ext|size|modified] [--json] [--commands tab,down,up,enter,parent,refresh,sort] [LEFT [RIGHT]]\nБез путей используется текущий каталог. Команды выполняются последовательно перед выводом.\n"
+
+priv fn print_panel(panel: commander.panel.Panel, label: str)
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("$label: ${std.text.escape_term_hazards(panel.path)}\n")?
+    for entry in panel.entries {
+        let kind = if entry.is_dir { "DIR" } else { "FILE" }
+        let name = std.text.escape_term_hazards(entry.name)
+        std.sys.Stdio.write_out("$kind\t${entry.size}\t$name\n")?
+    }
+}
+
+priv fn run() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError } {
+    let args = std.os.args()
+    let paths: Vec<str> = []
+    let show_hidden = false
+    let descending = false
+    let json = false
+    let commands: str = ""
+    let key: commander.listing.SortKey = .Name
+    let positional = false
+    let i: u64 = 0
+    while i < args.len() {
+        let arg = args[i]
+        if !positional && arg == "--" { positional = true }
+        else if !positional && (arg == "--help" || arg == "-h") {
+            std.sys.Stdio.write_out(HELP)?
+            return 0
+        } else if !positional && arg == "--hidden" { show_hidden = true }
+        else if !positional && arg == "--desc" { descending = true }
+        else if !positional && arg == "--json" { json = true }
+        else if !positional && arg == "--commands" {
+            i += 1
+            if i >= args.len() {
+                std.sys.Stdio.eprintln("После --commands нужен список действий через запятую")
+                return 2
+            }
+            commands = args[i].clone()
+        } else if !positional && arg == "--sort" {
+            i += 1
+            if i >= args.len() {
+                std.sys.Stdio.eprintln("После --sort нужен ключ: name, ext, size или modified")
+                return 2
+            }
+            key = match args[i] {
+                "name" => .Name,
+                "ext" => .Ext,
+                "size" => .Size,
+                "modified" => .Modified,
+                _ => { std.sys.Stdio.eprintln("Неизвестный ключ сортировки"); return 2 },
+            }
+        } else if !positional && arg.starts_with("-") {
+            std.sys.Stdio.eprintln("Неизвестный параметр. Используйте --help")
+            return 2
+        } else {
+            paths.push(arg.clone())
+            if paths.len() > 2 {
+                std.sys.Stdio.eprintln("Допускается не более двух путей")
+                return 2
+            }
+        }
+        i += 1
+    }
+    let left_path = paths.get_cloned(0) ?? "."
+    let right_path = paths.get_cloned(1) ?? left_path.clone()
+    let options = commander.listing.Options { show_hidden, key, descending }
+    let app = commander.panel.Commander {
+        left: commander.panel.open(left_path, options)?,
+        right: commander.panel.open(right_path, options)?,
+        right_active: false,
+    }
+    if !commands.is_empty() {
+        for command in commands.split(",") {
+            if !commander.panel.apply(mut app, command, mut options)? {
+                std.sys.Stdio.eprintln("Неизвестное действие. Используйте --help")
+                return 2
+            }
+        }
+    }
+    if json {
+        std.sys.Stdio.write_out("${std.json.encode(app)}\n")?
+    } else {
+        print_panel(app.left, "Левая панель")?
+        print_panel(app.right, "Правая панель")?
+    }
+    0
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        run() catch { std.sys.IoError { path, .. } => {
+            std.sys.Stdio.eprintln("Ошибка ввода/вывода: ${std.text.escape_term_hazards(path)}")
+            1
+        } }
+    }
+}

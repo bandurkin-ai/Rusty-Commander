@@ -1,0 +1,46 @@
+namespace commander.panel
+
+test "cursor_bounds_and_panel_switching" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/left")?
+        std.sys.Fs.make_dir_all("/right")?
+        std.sys.write_text("/left/file10", "x")?
+        std.sys.write_text("/left/file2", "x")?
+        let app = Commander {
+            left: open("/left", commander.listing.Options {})?,
+            right: open("/right", commander.listing.Options {})?,
+            right_active: false,
+        }
+        assert app.left.entries[0].name == "file2"
+        move_cursor(mut app.left, false)
+        assert app.left.cursor == 0
+        move_cursor(mut app.left, true)
+        move_cursor(mut app.left, true)
+        assert app.left.cursor == 1
+        move_cursor(mut app.right, true)
+        assert app.right.cursor == 0
+        switch_panel(mut app)
+        assert app.right_active
+        switch_panel(mut app)
+        assert !app.right_active
+        assert app.left.path == "/left"
+        assert app.right.path == "/right"
+    }
+}
+
+test "failed_navigation_preserves_panel" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/left")?
+        std.sys.Fs.make_dir_all("/right")?
+        std.sys.write_text("/left/file", "x")?
+        let panel = open("/left", commander.listing.Options {})?
+        let result = try navigate(mut panel, "/missing", commander.listing.Options {})
+        assert result.is_err()
+        assert panel.path == "/left"
+        assert panel.entries.len() == 1
+        navigate(mut panel, "/right", commander.listing.Options {})?
+        assert panel.path == "/right"
+        assert panel.entries.is_empty()
+        assert panel.cursor == 0
+    }
+}

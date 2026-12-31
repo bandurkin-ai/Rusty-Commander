@@ -1,0 +1,87 @@
+namespace commander.panel
+
+/// Минимальное состояние панели. Переход меняет состояние только после успешного чтения.
+@derive(std.Json)
+pub struct Panel {
+    pub path: str
+    pub entries: Vec<commander.listing.Entry>
+    pub cursor: u64
+}
+
+pub fn open(path: str, options: commander.listing.Options) -> Panel
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let resolved = std.sys.Fs.resolve(path)?
+    let entries = commander.listing.list_dir(resolved, options.show_hidden)?
+    commander.listing.sort_entries(mut entries, options.key, options.descending)
+    Panel { path: move resolved, entries: move entries, cursor: 0 }
+}
+
+pub fn navigate(mut panel: Panel, path: str, options: commander.listing.Options)
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let next = open(path, options)?
+    panel = move next
+}
+
+pub fn move_cursor(mut panel: Panel, down: bool) {
+    if panel.entries.is_empty() { panel.cursor = 0; return }
+    if down {
+        if panel.cursor < panel.entries.len() - 1 { panel.cursor += 1 }
+    } else {
+        if panel.cursor > 0 { panel.cursor -= 1 }
+    }
+}
+
+@derive(std.Json)
+pub struct Commander {
+    pub left: Panel
+    pub right: Panel
+    pub right_active: bool
+}
+
+pub fn switch_panel(mut app: Commander) {
+    app.right_active = !app.right_active
+}
+
+priv fn apply_to_panel(mut panel: Panel, command: str, options: commander.listing.Options) -> bool
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    match command {
+        "down" => move_cursor(mut panel, true),
+        "up" => move_cursor(mut panel, false),
+        "refresh" => {
+            let path = panel.path.clone()
+            navigate(mut panel, path, options)?
+        },
+        "parent" => {
+            let path = std.path.parent_in(std.path.host_flavor(), panel.path) ?? panel.path.clone()
+            navigate(mut panel, path, options)?
+        },
+        "enter" => {
+            if panel.cursor < panel.entries.len() && panel.entries[panel.cursor].is_dir {
+                let path = panel.entries[panel.cursor].path.clone()
+                navigate(mut panel, path, options)?
+            }
+        },
+        _ => return false,
+    }
+    true
+}
+
+/// Те же действия смогут вызывать будущие обработчики клавиш графического интерфейса.
+pub fn apply(mut app: Commander, command: str, mut options: commander.listing.Options) -> bool
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    if command == "tab" {
+        switch_panel(mut app)
+        return true
+    }
+    if command == "sort" {
+        options.key = commander.listing.cycle(options.key)
+        commander.listing.sort_entries(mut app.left.entries, options.key, options.descending)
+        commander.listing.sort_entries(mut app.right.entries, options.key, options.descending)
+        return true
+    }
+    if app.right_active {
+        apply_to_panel(mut app.right, command, options)?
+    } else {
+        apply_to_panel(mut app.left, command, options)?
+    }
+}
